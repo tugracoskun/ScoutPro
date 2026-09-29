@@ -166,8 +166,21 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
                     </div>
                 </div>
 
-                <!-- Sağ Grup: Benzer Oyuncular, Karşılaştır, Potansiyel, Sıralama -->
+                <!-- Sağ Grup: Excel, Benzer Oyuncular, Karşılaştır, Potansiyel, Sıralama -->
                 <div class="flex flex-wrap gap-2 items-center justify-end">
+                    <!-- EXCEL AKSİYONLARI -->
+                    <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
+                        <button onclick="app.exportToExcel('players', { useFiltered: true })" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Mevcut Listeyi Excel (.xlsx) Olarak İndir">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Excel'e Aktar</span>
+                        </button>
+                        <div class="h-4 w-[1px] bg-dark-700"></div>
+                        <button onclick="app.openExcelImportModal('players')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Oyuncu İçe Aktar">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
+                            <span>İçe Aktar</span>
+                        </button>
+                    </div>
+
                     <button onclick="app.openSimilarPlayersModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-scout-500/50 hover:text-scout-400 transition-all flex items-center gap-2">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                         ${window.getLang && window.getLang() === 'en' ? 'Similar Players' : 'Benzer Oyuncular'}

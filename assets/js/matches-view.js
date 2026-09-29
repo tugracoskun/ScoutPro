@@ -23,13 +23,19 @@ ScoutApp.prototype.renderMatches = function(c) {
             <h2 class="text-3xl font-black text-white flex items-center gap-3">
                 <i data-lucide="tv-2" class="w-8 h-8 text-scout-500"></i> ${t('menu_matches')}
             </h2>
-            <div class="flex bg-dark-950 border border-dark-800 rounded-xl p-1.5 shadow-xl">
-                <button onclick="app.setMatchesView('list')" class="px-5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${this.state.matchesViewMode === 'list' ? 'bg-scout-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-dark-800'}">
-                    <i data-lucide="list" class="w-4 h-4"></i> ${t('view_list')}
+            <div class="flex items-center gap-3">
+                <button onclick="app.exportToExcel('matches')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-dark-900 border border-dark-800 hover:border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 transition-all flex items-center gap-2 shadow-lg" title="Maç Takvimini Excel (.xlsx) Olarak İndir">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Excel'e Aktar</span>
                 </button>
-                <button onclick="app.setMatchesView('calendar')" class="px-5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${this.state.matchesViewMode === 'calendar' ? 'bg-scout-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-dark-800'}">
-                    <i data-lucide="calendar" class="w-4 h-4"></i> ${t('view_calendar')}
-                </button>
+                <div class="flex bg-dark-950 border border-dark-800 rounded-xl p-1.5 shadow-xl">
+                    <button onclick="app.setMatchesView('list')" class="px-5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${this.state.matchesViewMode === 'list' ? 'bg-scout-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-dark-800'}">
+                        <i data-lucide="list" class="w-4 h-4"></i> ${t('view_list')}
+                    </button>
+                    <button onclick="app.setMatchesView('calendar')" class="px-5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${this.state.matchesViewMode === 'calendar' ? 'bg-scout-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-dark-800'}">
+                        <i data-lucide="calendar" class="w-4 h-4"></i> ${t('view_calendar')}
+                    </button>
+                </div>
             </div>
         </div>
     `;

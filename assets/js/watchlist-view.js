@@ -289,12 +289,27 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                     <button onclick="app.filterWatchlist('category', 'Forvet')" class="wl-filter-btn px-4 py-1.5 rounded-lg text-xs font-bold border transition-all ${filter.category === 'Forvet' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('pos_st')}</button>
                 </div>
 
-                <select onchange="app.filterWatchlist('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                    <option value="newest" ${filter.sort === 'newest' ? 'selected' : ''}>${t('sort_newest')}</option>
-                    <option value="oldest" ${filter.sort === 'oldest' ? 'selected' : ''}>${t('sort_oldest')}</option>
-                    <option value="az" ${filter.sort === 'az' ? 'selected' : ''}>${t('sort_az')}</option>
-                    <option value="za" ${filter.sort === 'za' ? 'selected' : ''}>${t('sort_za')}</option>
-                </select>
+                <div class="flex items-center gap-2">
+                    <!-- EXCEL AKSİYONLARI -->
+                    <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
+                        <button onclick="app.exportToExcel('watchlist')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Aday Havuzunu Excel (.xlsx) Olarak İndir">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Excel'e Aktar</span>
+                        </button>
+                        <div class="h-4 w-[1px] bg-dark-700"></div>
+                        <button onclick="app.openExcelImportModal('watchlist')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Aday İçe Aktar">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
+                            <span>İçe Aktar</span>
+                        </button>
+                    </div>
+
+                    <select onchange="app.filterWatchlist('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
+                        <option value="newest" ${filter.sort === 'newest' ? 'selected' : ''}>${t('sort_newest')}</option>
+                        <option value="oldest" ${filter.sort === 'oldest' ? 'selected' : ''}>${t('sort_oldest')}</option>
+                        <option value="az" ${filter.sort === 'az' ? 'selected' : ''}>${t('sort_az')}</option>
+                        <option value="za" ${filter.sort === 'za' ? 'selected' : ''}>${t('sort_za')}</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Liste Grid -->

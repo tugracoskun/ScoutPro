@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Yedekleme & Harici İşlemler
     exportBackup: (data) => ipcRenderer.invoke('export-backup', data),
     importBackup: () => ipcRenderer.invoke('import-backup'),
+    exportExcel: (payload) => ipcRenderer.invoke('export-excel', payload),
+    importExcelFile: () => ipcRenderer.invoke('import-excel-file'),
     openExternal: (url) => ipcRenderer.invoke('open-external', url),
 
     // Görsel Önbellekleme (Offline Logolar ve Yüzler)

@@ -127,9 +127,60 @@ ScoutApp.prototype.renderSettings = function(c) {
                 </div>
             </div>
 
+            <!-- EXCEL ENTEGRASYON VE VERİ DÖNÜŞTÜRME KARTI -->
+            <div class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden shadow-lg">
+                <div class="p-6 border-b border-dark-800 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="file-spreadsheet" class="text-emerald-400"></i> Excel & CSV Veri Merkezi
+                    </h3>
+                    <span class="text-xs font-semibold px-3 py-1 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/20 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Çift Yönlü Aktarım
+                    </span>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-sm text-slate-400">
+                        Scout verilerinizi Microsoft Excel (.xlsx) veya CSV formatına dönüştürebilir, harici Excel tablolarınızı akıllı sütun eşleştirme ile doğrudan uygulamaya aktarabilirsiniz.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- TÜMÜNÜ EXCEL'E AKTAR -->
+                        <button onclick="app.exportToExcel('all')" class="p-4 bg-dark-950 border border-dark-800 hover:border-emerald-500/50 rounded-xl flex items-center gap-4 transition-all group">
+                            <div class="w-12 h-12 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
+                                <i data-lucide="download" class="w-6 h-6"></i>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-white font-bold text-sm">Excel'e Aktar (Dışa Aktar)</div>
+                                <div class="text-[11px] text-slate-500">Tüm verileri çok sayfalı .xlsx olarak indir.</div>
+                            </div>
+                        </button>
+
+                        <!-- EXCEL'DEN İÇE AKTAR -->
+                        <button onclick="app.openExcelImportModal('players')" class="p-4 bg-dark-950 border border-dark-800 hover:border-blue-500/50 rounded-xl flex items-center gap-4 transition-all group">
+                            <div class="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-colors shrink-0">
+                                <i data-lucide="upload" class="w-6 h-6"></i>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-white font-bold text-sm">Excel'den İçe Aktar</div>
+                                <div class="text-[11px] text-slate-500">Excel dosyasını önizleyip sisteme yükle.</div>
+                            </div>
+                        </button>
+
+                        <!-- ÖRNEK ŞABLON İNDİR -->
+                        <button onclick="app.downloadExcelTemplate('players')" class="p-4 bg-dark-950 border border-dark-800 hover:border-amber-500/50 rounded-xl flex items-center gap-4 transition-all group">
+                            <div class="w-12 h-12 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white transition-colors shrink-0">
+                                <i data-lucide="file-down" class="w-6 h-6"></i>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-white font-bold text-sm">Excel Şablonu İndir</div>
+                                <div class="text-[11px] text-slate-500">Doldurmaya hazır boş Excel kalıbı.</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden">
                 <div class="p-6 border-b border-dark-800 flex justify-between items-center">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="hard-drive" class="text-scout-500"></i> ${t('data_management')}</h3>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="hard-drive" class="text-scout-500"></i> ${t('data_management')} (JSON)</h3>
                     <div id="data-size-badge" class="text-xs font-semibold px-3 py-1 bg-dark-800 text-slate-400 rounded-full border border-dark-700 flex items-center gap-2">
                         <div class="w-3.5 h-3.5 border-2 border-scout-500/30 border-t-scout-500 rounded-full animate-spin"></div>
                     </div>

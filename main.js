@@ -177,6 +177,55 @@ ipcMain.handle('import-backup', async () => {
     return { success: false, cancelled: true };
 });
 
+// 4.1 EXCEL DIŞA AKTARMA (Export Excel)
+ipcMain.handle('export-excel', async (event, { defaultPath, base64Data }) => {
+    const { filePath } = await dialog.showSaveDialog({
+        title: 'Excel Dosyası Olarak Kaydet',
+        defaultPath: defaultPath || 'ScoutPro_Veriler.xlsx',
+        filters: [
+            { name: 'Excel Dosyası (*.xlsx)', extensions: ['xlsx'] },
+            { name: 'CSV Dosyası (*.csv)', extensions: ['csv'] }
+        ]
+    });
+
+    if (filePath) {
+        try {
+            const buffer = Buffer.from(base64Data, 'base64');
+            fs.writeFileSync(filePath, buffer);
+            return { success: true, filePath };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+    return { success: false, cancelled: true };
+});
+
+// 4.2 EXCEL İÇE AKTARMA DOSYA SEÇİMİ (Import Excel)
+ipcMain.handle('import-excel-file', async () => {
+    const { filePaths } = await dialog.showOpenDialog({
+        title: 'Excel veya CSV Dosyası Seç',
+        filters: [
+            { name: 'Excel / CSV Dosyaları (*.xlsx, *.xls, *.csv)', extensions: ['xlsx', 'xls', 'csv'] },
+            { name: 'Tüm Dosyalar', extensions: ['*'] }
+        ],
+        properties: ['openFile']
+    });
+
+    if (filePaths && filePaths.length > 0) {
+        try {
+            const buffer = fs.readFileSync(filePaths[0]);
+            return { 
+                success: true, 
+                fileName: path.basename(filePaths[0]), 
+                base64Data: buffer.toString('base64') 
+            };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+    return { success: false, cancelled: true };
+});
+
 // 5. Harici Tarayıcıda Link Açma
 ipcMain.handle('open-external', async (event, url) => {
     shell.openExternal(url);
