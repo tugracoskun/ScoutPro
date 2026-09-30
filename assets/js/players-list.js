@@ -18,11 +18,29 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
     // Filtre state kontrolü
     if (!this.state.playerFilter) {
-        this.state.playerFilter = { favoritesOnly: false, sort: 'newest', category: 'All', potential: 'all', listId: 'all' };
+        this.state.playerFilter = { 
+            favoritesOnly: false, 
+            sort: 'newest', 
+            category: 'All', 
+            potential: 'all', 
+            listId: 'all',
+            knowledgeLevel: 'all',
+            grade: 'all',
+            ageRange: 'all',
+            minAge: '',
+            maxAge: '',
+            detailedPosition: 'all',
+            foot: 'all'
+        };
     }
-    if (!this.state.playerFilter.listId) {
-        this.state.playerFilter.listId = 'all';
-    }
+    if (!this.state.playerFilter.listId) this.state.playerFilter.listId = 'all';
+    if (!this.state.playerFilter.knowledgeLevel) this.state.playerFilter.knowledgeLevel = 'all';
+    if (!this.state.playerFilter.grade) this.state.playerFilter.grade = 'all';
+    if (!this.state.playerFilter.ageRange) this.state.playerFilter.ageRange = 'all';
+    if (this.state.playerFilter.minAge === undefined) this.state.playerFilter.minAge = '';
+    if (this.state.playerFilter.maxAge === undefined) this.state.playerFilter.maxAge = '';
+    if (!this.state.playerFilter.detailedPosition) this.state.playerFilter.detailedPosition = 'all';
+    if (!this.state.playerFilter.foot) this.state.playerFilter.foot = 'all';
 
     const availableLists = this.getPlayerLists();
     const allPlayers = this.state.data.players || [];
@@ -69,6 +87,64 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
         filtered = filtered.filter(p => p.potential === this.state.playerFilter.potential);
     }
 
+    // 5. Bilgi Seviyesi (Rapor Doluluğu) Filtresi
+    if (this.state.playerFilter.knowledgeLevel && this.state.playerFilter.knowledgeLevel !== 'all') {
+        const kl = this.state.playerFilter.knowledgeLevel;
+        filtered = filtered.filter(p => {
+            const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 };
+            const pct = comp.pct !== undefined ? comp.pct : 100;
+            if (kl === 'full') return pct === 100;
+            if (kl === 'high') return pct >= 80;
+            if (kl === 'mid') return pct >= 50 && pct < 80;
+            if (kl === 'low') return pct < 50;
+            return true;
+        });
+    }
+
+    // 6. Puan / Derece (Grade) Filtresi
+    if (this.state.playerFilter.grade && this.state.playerFilter.grade !== 'all') {
+        const targetGrade = this.state.playerFilter.grade;
+        filtered = filtered.filter(p => {
+            const gradeObj = this.getGrade ? this.getGrade(p.rating) : { letter: 'D' };
+            const letter = gradeObj.letter || '';
+            if (targetGrade === 'A_group') return ['A+', 'A'].includes(letter);
+            if (targetGrade === 'B_group') return ['B+', 'B', 'B-'].includes(letter);
+            if (targetGrade === 'C_group') return ['C+', 'C', 'C-'].includes(letter);
+            if (targetGrade === 'D_group') return letter === 'D';
+            return letter === targetGrade;
+        });
+    }
+
+    // 7. Yaş Aralığı Filtresi
+    if ((this.state.playerFilter.ageRange && this.state.playerFilter.ageRange !== 'all') || this.state.playerFilter.minAge || this.state.playerFilter.maxAge) {
+        const range = this.state.playerFilter.ageRange;
+        const minA = this.state.playerFilter.minAge ? parseInt(this.state.playerFilter.minAge) : null;
+        const maxA = this.state.playerFilter.maxAge ? parseInt(this.state.playerFilter.maxAge) : null;
+        
+        filtered = filtered.filter(p => {
+            const age = p.birthDate ? this.calculateAge(p.birthDate) : parseInt(p.age);
+            if (isNaN(age)) return true;
+            if (minA !== null && age < minA) return false;
+            if (maxA !== null && age > maxA) return false;
+            if (range === 'u19') return age <= 19;
+            if (range === 'u21') return age <= 21;
+            if (range === 'u23') return age <= 23;
+            if (range === 'prime') return age >= 24 && age <= 29;
+            if (range === 'veteran') return age >= 30;
+            return true;
+        });
+    }
+
+    // 8. Detaylı Mevki Filtresi
+    if (this.state.playerFilter.detailedPosition && this.state.playerFilter.detailedPosition !== 'all') {
+        filtered = filtered.filter(p => p.position === this.state.playerFilter.detailedPosition);
+    }
+
+    // 9. Kullandığı Ayak Filtresi
+    if (this.state.playerFilter.foot && this.state.playerFilter.foot !== 'all') {
+        filtered = filtered.filter(p => p.foot === this.state.playerFilter.foot);
+    }
+
     // Sıralama
     if (this.state.playerFilter.sort === 'newest') {
         filtered.sort((a, b) => b.id - a.id);
@@ -78,6 +154,65 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
         filtered.sort((a, b) => b.rating - a.rating);
     } else if (this.state.playerFilter.sort === 'rating_asc') {
         filtered.sort((a, b) => a.rating - b.rating);
+    }
+
+    // Aktif Filtre Sayısı ve Etiketler
+    let activeFilterCount = 0;
+    if (this.state.playerFilter.knowledgeLevel && this.state.playerFilter.knowledgeLevel !== 'all') activeFilterCount++;
+    if (this.state.playerFilter.grade && this.state.playerFilter.grade !== 'all') activeFilterCount++;
+    if ((this.state.playerFilter.ageRange && this.state.playerFilter.ageRange !== 'all') || this.state.playerFilter.minAge || this.state.playerFilter.maxAge) activeFilterCount++;
+    if (this.state.playerFilter.detailedPosition && this.state.playerFilter.detailedPosition !== 'all') activeFilterCount++;
+    if (this.state.playerFilter.foot && this.state.playerFilter.foot !== 'all') activeFilterCount++;
+
+    const activeChips = [];
+    if (this.state.playerFilter.knowledgeLevel && this.state.playerFilter.knowledgeLevel !== 'all') {
+        const klMap = {
+            full: '%100 Bilgi',
+            high: '≥%80 Bilgi',
+            mid: '%50-%79 Bilgi',
+            low: '<%50 Bilgi'
+        };
+        activeChips.push({
+            key: 'knowledgeLevel',
+            label: `${window.getLang && window.getLang() === 'en' ? 'Knowledge' : 'Bilgi'}: ${klMap[this.state.playerFilter.knowledgeLevel] || this.state.playerFilter.knowledgeLevel}`
+        });
+    }
+    if (this.state.playerFilter.grade && this.state.playerFilter.grade !== 'all') {
+        const grMap = {
+            A_group: 'A Grubu',
+            B_group: 'B Grubu',
+            C_group: 'C Grubu',
+            D_group: 'D Grubu'
+        };
+        activeChips.push({
+            key: 'grade',
+            label: `${window.getLang && window.getLang() === 'en' ? 'Grade' : 'Derece'}: ${grMap[this.state.playerFilter.grade] || this.state.playerFilter.grade}`
+        });
+    }
+    if ((this.state.playerFilter.ageRange && this.state.playerFilter.ageRange !== 'all') || this.state.playerFilter.minAge || this.state.playerFilter.maxAge) {
+        let ageTxt = '';
+        if (this.state.playerFilter.minAge || this.state.playerFilter.maxAge) {
+            ageTxt = `${this.state.playerFilter.minAge || '14'} - ${this.state.playerFilter.maxAge || '45'}`;
+        } else {
+            const ageMap = { u19: 'U19', u21: 'U21', u23: 'U23', prime: '24-29 (Prime)', veteran: '30+' };
+            ageTxt = ageMap[this.state.playerFilter.ageRange] || this.state.playerFilter.ageRange;
+        }
+        activeChips.push({
+            key: 'age',
+            label: `${window.getLang && window.getLang() === 'en' ? 'Age' : 'Yaş'}: ${ageTxt}`
+        });
+    }
+    if (this.state.playerFilter.detailedPosition && this.state.playerFilter.detailedPosition !== 'all') {
+        activeChips.push({
+            key: 'detailedPosition',
+            label: `${window.getLang && window.getLang() === 'en' ? 'Pos' : 'Mevki'}: ${this.state.playerFilter.detailedPosition}`
+        });
+    }
+    if (this.state.playerFilter.foot && this.state.playerFilter.foot !== 'all') {
+        activeChips.push({
+            key: 'foot',
+            label: `${window.getLang && window.getLang() === 'en' ? 'Foot' : 'Ayak'}: ${this.state.playerFilter.foot}`
+        });
     }
 
     // Buton Stili
@@ -93,6 +228,8 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
             return listIds.includes(listId);
         }).length;
     };
+
+    const isPopoverOpen = Boolean(this.state.playerFilterPopoverOpen);
 
     c.innerHTML = `
         <div class="space-y-6 fade-in">
@@ -140,68 +277,229 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
             </div>
 
             <!-- FİLTRELEME & SIRALAMA BAR (STICKY) -->
-            <div class="sticky top-0 z-30 bg-dark-950/80 backdrop-blur-xl border-b border-dark-800 py-4 -mx-8 px-8 flex flex-col xl:flex-row gap-3 xl:gap-4 justify-between items-stretch xl:items-center">
-                <!-- Sol Grup: Arama, Favori ve Mevkiler (Sola kaydırılmış, ferah düzen) -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <!-- Arama -->
-                    <div class="relative w-full sm:w-52 group">
-                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 group-focus-within:text-scout-500 transition-colors"></i>
-                        <input type="text" id="player-pool-search" oninput="app.updatePlayerSearch(this)" value="${this.state.searchTerm || ''}" placeholder="${window.getLang && window.getLang() === 'en' ? 'Search players...' : 'Oyuncular içinde ara...'}" class="w-full bg-dark-900 border border-dark-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:border-scout-500 outline-none transition-all">
+            <div class="sticky top-0 z-30 bg-dark-950/80 backdrop-blur-xl border-b border-dark-800 py-3.5 -mx-8 px-8 space-y-2.5">
+                <div class="flex flex-col xl:flex-row gap-3 xl:gap-4 justify-between items-stretch xl:items-center">
+                    <!-- Sol Grup: Arama, Favori ve Mevkiler -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Arama -->
+                        <div class="relative w-full sm:w-52 group">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 group-focus-within:text-scout-500 transition-colors"></i>
+                            <input type="text" id="player-pool-search" oninput="app.updatePlayerSearch(this)" value="${this.state.searchTerm || ''}" placeholder="${window.getLang && window.getLang() === 'en' ? 'Search players...' : 'Oyuncular içinde ara...'}" class="w-full bg-dark-900 border border-dark-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:border-scout-500 outline-none transition-all">
+                        </div>
+                        
+                        <!-- Favori Filtresi -->
+                        <button onclick="app.togglePlayerFilter()" class="w-10 h-10 flex items-center justify-center rounded-xl border transition-all shrink-0 ${favBtnClass}" title="${t('region_favorites')}">
+                            <i data-lucide="heart" class="w-4 h-4 ${this.state.playerFilter.favoritesOnly ? 'fill-white' : ''}"></i>
+                        </button>
+
+                        <div class="hidden sm:block h-6 w-[1px] bg-dark-800"></div>
+
+                        <!-- Mevki Kategorileri -->
+                        <div class="flex gap-1.5 overflow-x-auto pb-0.5 max-w-full custom-scrollbar items-center">
+                            <button onclick="app.updatePlayerFilter('category', 'All')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'All' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('all')} (${this.state.data.players.length})</button>
+                            <button onclick="app.updatePlayerFilter('category', 'Kaleci')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Kaleci' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('pos_gk')}</button>
+                            <button onclick="app.updatePlayerFilter('category', 'Defans')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Defans' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('cat_def')}</button>
+                            <button onclick="app.updatePlayerFilter('category', 'OrtaSaha')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'OrtaSaha' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('cat_mid')}</button>
+                            <button onclick="app.updatePlayerFilter('category', 'Forvet')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Forvet' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('pos_st')}</button>
+                        </div>
                     </div>
-                    
-                    <!-- Favori Filtresi -->
-                    <button onclick="app.togglePlayerFilter()" class="w-10 h-10 flex items-center justify-center rounded-xl border transition-all shrink-0 ${favBtnClass}" title="${t('region_favorites')}">
-                        <i data-lucide="heart" class="w-4 h-4 ${this.state.playerFilter.favoritesOnly ? 'fill-white' : ''}"></i>
-                    </button>
 
-                    <div class="hidden sm:block h-6 w-[1px] bg-dark-800"></div>
+                    <!-- Sağ Grup: Excel, Benzer Oyuncular, Karşılaştır, Filtreler Popover, Potansiyel, Sıralama -->
+                    <div class="flex flex-wrap gap-2 items-center justify-end">
+                        <!-- EXCEL AKSİYONLARI -->
+                        <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
+                            <button onclick="app.exportToExcel('players', { useFiltered: true })" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Mevcut Listeyi Excel (.xlsx) Olarak İndir">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>Excel'e Aktar</span>
+                            </button>
+                            <div class="h-4 w-[1px] bg-dark-700"></div>
+                            <button onclick="app.openExcelImportModal('players')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Oyuncu İçe Aktar">
+                                <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
+                                <span>İçe Aktar</span>
+                            </button>
+                        </div>
 
-                    <!-- Mevki Kategorileri (Sola yanaşık) -->
-                    <div class="flex gap-1.5 overflow-x-auto pb-0.5 max-w-full custom-scrollbar items-center">
-                        <button onclick="app.updatePlayerFilter('category', 'All')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'All' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('all')} (${this.state.data.players.length})</button>
-                        <button onclick="app.updatePlayerFilter('category', 'Kaleci')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Kaleci' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('pos_gk')}</button>
-                        <button onclick="app.updatePlayerFilter('category', 'Defans')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Defans' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('cat_def')}</button>
-                        <button onclick="app.updatePlayerFilter('category', 'OrtaSaha')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'OrtaSaha' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('cat_mid')}</button>
-                        <button onclick="app.updatePlayerFilter('category', 'Forvet')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${this.state.playerFilter.category === 'Forvet' ? 'bg-scout-600 text-white border-scout-600' : 'bg-dark-900 text-slate-400 border-dark-700 hover:text-white'}">${t('pos_st')}</button>
+                        <button onclick="app.openSimilarPlayersModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-scout-500/50 hover:text-scout-400 transition-all flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            ${window.getLang && window.getLang() === 'en' ? 'Similar Players' : 'Benzer Oyuncular'}
+                        </button>
+                        <button onclick="app.openCompareModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-blue-500/50 hover:text-blue-400 transition-all flex items-center gap-2">
+                            <i data-lucide="scale" class="w-4 h-4"></i>
+                            ${window.getLang && window.getLang() === 'en' ? 'Compare' : 'Karşılaştır'}
+                        </button>
+
+                        <!-- FİLTRELER BUTONU & AÇILIR PANEL (POPOVER) -->
+                        <div class="relative inline-block text-left" id="player-filter-container">
+                            <button id="player-filter-btn" onclick="app.togglePlayerFilterPopover(event)" 
+                                class="px-3 py-2 rounded-lg text-xs font-bold border transition-all flex items-center gap-2 ${activeFilterCount > 0 ? 'bg-scout-500/15 border-scout-500/50 text-scout-400 shadow-sm shadow-scout-500/20' : 'bg-dark-900 text-slate-300 border-dark-700 hover:border-scout-500/50 hover:text-scout-400'}">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                                <span>${window.getLang && window.getLang() === 'en' ? 'Filters' : 'Filtreler'}</span>
+                                ${activeFilterCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-scout-500 text-dark-950">${activeFilterCount}</span>` : ''}
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60"></i>
+                            </button>
+
+                            <!-- Popover Panel -->
+                            <div id="player-filter-popover" class="${isPopoverOpen ? '' : 'hidden'} absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] max-w-[94vw] bg-dark-900/95 border border-dark-700/90 rounded-2xl shadow-2xl p-4 z-50 backdrop-blur-2xl animate-in fade-in zoom-in-95 ring-1 ring-white/10">
+                                <!-- Header -->
+                                <div class="flex items-center justify-between pb-3 mb-3 border-b border-dark-800">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="filter" class="w-4 h-4 text-scout-400"></i>
+                                        <span class="font-bold text-white text-sm">${window.getLang && window.getLang() === 'en' ? 'Detailed Filters' : 'Detaylı Filtreler'}</span>
+                                        ${activeFilterCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-scout-500/20 text-scout-400 border border-scout-500/30">${activeFilterCount} aktif</span>` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        ${activeFilterCount > 0 ? `<button type="button" onclick="app.resetAllPlayerFilters()" class="text-xs text-rose-400 hover:text-rose-300 transition-colors font-medium cursor-pointer">Sıfırla</button>` : ''}
+                                        <button type="button" onclick="app.closePlayerFilterPopover()" class="w-6 h-6 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4 max-h-[65vh] overflow-y-auto pr-1 custom-scrollbar">
+                                    <!-- 1. BİLGİ SEVİYESİ (RAPOR DOLULUĞU) -->
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                            <i data-lucide="file-check" class="w-3.5 h-3.5 text-amber-400"></i>
+                                            <span>${window.getLang && window.getLang() === 'en' ? 'Knowledge / Completeness' : 'Bilgi Seviyesi (Rapor Doluluğu)'}</span>
+                                        </label>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                ${window.getLang && window.getLang() === 'en' ? 'All Levels' : 'Tüm Seviyeler'}
+                                            </button>
+                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'full')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'full' ? 'bg-emerald-600/20 text-emerald-400 border-emerald-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                %100 (Tam Bilgi)
+                                            </button>
+                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'high')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'high' ? 'bg-amber-600/20 text-amber-400 border-amber-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                ≥ %80 (Yüksek Bilgi)
+                                            </button>
+                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'mid')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'mid' ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                %50 - %79 (Orta Bilgi)
+                                            </button>
+                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'low')" class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'low' ? 'bg-rose-600/20 text-rose-400 border-rose-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                < %50 (Eksik / Taslak)
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- 2. PUAN / DERECE (GRADE) -->
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                            <i data-lucide="award" class="w-3.5 h-3.5 text-yellow-400"></i>
+                                            <span>${window.getLang && window.getLang() === 'en' ? 'Grade / Rating' : 'Puan / Derece (Harf Notu)'}</span>
+                                        </label>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'all')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'A_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'A_group' ? 'bg-green-600/20 text-green-400 border-green-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">A Grubu (A+, A)</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'B_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'B_group' ? 'bg-lime-600/20 text-lime-400 border-lime-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">B Grubu (B+, B, B-)</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'C_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'C_group' ? 'bg-yellow-600/20 text-yellow-400 border-yellow-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">C Grubu (C+, C, C-)</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'D_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'D_group' ? 'bg-red-600/20 text-red-400 border-red-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">D Grubu (&lt;55)</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. YAŞ ARALIĞI -->
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                            <i data-lucide="user-check" class="w-3.5 h-3.5 text-blue-400"></i>
+                                            <span>${window.getLang && window.getLang() === 'en' ? 'Age Range' : 'Yaş Aralığı'}</span>
+                                        </label>
+                                        <div class="flex flex-wrap gap-1.5 mb-2">
+                                            <button type="button" onclick="app.updatePlayerAgePreset('all')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'all' && !this.state.playerFilter.minAge && !this.state.playerFilter.maxAge ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                            <button type="button" onclick="app.updatePlayerAgePreset('u19')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u19' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U19 (≤19)</button>
+                                            <button type="button" onclick="app.updatePlayerAgePreset('u21')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u21' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U21 (≤21)</button>
+                                            <button type="button" onclick="app.updatePlayerAgePreset('u23')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u23' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U23 (≤23)</button>
+                                            <button type="button" onclick="app.updatePlayerAgePreset('prime')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'prime' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">24-29 (Prime)</button>
+                                            <button type="button" onclick="app.updatePlayerAgePreset('veteran')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'veteran' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">30+</button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <input type="number" placeholder="Min Yaş" min="14" max="45" value="${this.state.playerFilter.minAge || ''}" onchange="app.updatePlayerAgeInput('minAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
+                                            <span class="text-slate-600 text-xs">-</span>
+                                            <input type="number" placeholder="Maks Yaş" min="14" max="45" value="${this.state.playerFilter.maxAge || ''}" onchange="app.updatePlayerAgeInput('maxAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. DETAYLI MEVKİ / POZİSYON -->
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                            <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                            <span>${window.getLang && window.getLang() === 'en' ? 'Detailed Position' : 'Detaylı Mevki'}</span>
+                                        </label>
+                                        <select onchange="app.updatePlayerFilter('detailedPosition', this.value)" class="w-full bg-dark-950 border border-dark-800 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
+                                            <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Positions' : 'Tüm Pozisyonlar'}</option>
+                                            <option value="Kaleci" ${this.state.playerFilter.detailedPosition === 'Kaleci' ? 'selected' : ''}>Kaleci</option>
+                                            <option value="Stoper" ${this.state.playerFilter.detailedPosition === 'Stoper' ? 'selected' : ''}>Stoper</option>
+                                            <option value="Sağ Bek" ${this.state.playerFilter.detailedPosition === 'Sağ Bek' ? 'selected' : ''}>Sağ Bek</option>
+                                            <option value="Sol Bek" ${this.state.playerFilter.detailedPosition === 'Sol Bek' ? 'selected' : ''}>Sol Bek</option>
+                                            <option value="Defansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Defansif Orta Saha' ? 'selected' : ''}>Defansif Orta Saha</option>
+                                            <option value="Orta Saha" ${this.state.playerFilter.detailedPosition === 'Orta Saha' ? 'selected' : ''}>Orta Saha</option>
+                                            <option value="Ofansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Ofansif Orta Saha' ? 'selected' : ''}>Ofansif Orta Saha</option>
+                                            <option value="Sağ Kanat" ${this.state.playerFilter.detailedPosition === 'Sağ Kanat' ? 'selected' : ''}>Sağ Kanat</option>
+                                            <option value="Sol Kanat" ${this.state.playerFilter.detailedPosition === 'Sol Kanat' ? 'selected' : ''}>Sol Kanat</option>
+                                            <option value="Santrafor" ${this.state.playerFilter.detailedPosition === 'Santrafor' ? 'selected' : ''}>Santrafor</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- 5. KULLANDIĞI AYAK -->
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                            <i data-lucide="footprints" class="w-3.5 h-3.5 text-purple-400"></i>
+                                            <span>${window.getLang && window.getLang() === 'en' ? 'Preferred Foot' : 'Kullandığı Ayak'}</span>
+                                        </label>
+                                        <div class="grid grid-cols-4 gap-1.5">
+                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'all')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Sağ')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sağ' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sağ</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Sol')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sol' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sol</button>
+                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Her İkisi')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Her İkisi' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Çift</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Footer -->
+                                <div class="mt-4 pt-3 border-t border-dark-800 flex items-center justify-between">
+                                    <span class="text-xs text-slate-500 font-mono">${filtered.length} oyuncu listelendi</span>
+                                    <button type="button" onclick="app.closePlayerFilterPopover()" class="px-4 py-1.5 bg-scout-600 hover:bg-scout-500 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-scout-600/20 cursor-pointer">
+                                        ${window.getLang && window.getLang() === 'en' ? 'Done' : 'Tamam'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hızlı Potansiyel Seçimi -->
+                        <select onchange="app.updatePlayerFilter('potential', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
+                            <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
+                            <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
+                            <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
+                        </select>
+
+                        <!-- Sıralama -->
+                        <select onchange="app.updatePlayerFilter('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
+                            <option value="newest" ${this.state.playerFilter.sort === 'newest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Newest' : 'Yeni'}</option>
+                            <option value="oldest" ${this.state.playerFilter.sort === 'oldest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Oldest' : 'Eski'}</option>
+                            <option value="rating_desc" ${this.state.playerFilter.sort === 'rating_desc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Highest Rating' : 'En Yüksek Puan'}</option>
+                            <option value="rating_asc" ${this.state.playerFilter.sort === 'rating_asc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Lowest Rating' : 'En Düşük Puan'}</option>
+                        </select>
                     </div>
                 </div>
 
-                <!-- Sağ Grup: Excel, Benzer Oyuncular, Karşılaştır, Potansiyel, Sıralama -->
-                <div class="flex flex-wrap gap-2 items-center justify-end">
-                    <!-- EXCEL AKSİYONLARI -->
-                    <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
-                        <button onclick="app.exportToExcel('players', { useFiltered: true })" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Mevcut Listeyi Excel (.xlsx) Olarak İndir">
-                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
-                            <span>Excel'e Aktar</span>
-                        </button>
-                        <div class="h-4 w-[1px] bg-dark-700"></div>
-                        <button onclick="app.openExcelImportModal('players')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Oyuncu İçe Aktar">
-                            <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
-                            <span>İçe Aktar</span>
+                <!-- Aktif Filtre Çipleri (Varsa) -->
+                ${activeChips.length > 0 ? `
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-dark-800/60 text-xs">
+                        <span class="text-slate-400 font-semibold flex items-center gap-1 mr-1">
+                            <i data-lucide="filter" class="w-3.5 h-3.5 text-scout-400"></i>
+                            <span>${window.getLang && window.getLang() === 'en' ? 'Active Filters:' : 'Aktif Filtreler:'}</span>
+                        </span>
+                        ${activeChips.map(chip => `
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-scout-500/10 text-scout-400 border border-scout-500/30 text-xs font-medium">
+                                <span>${chip.label}</span>
+                                <button type="button" onclick="app.clearSinglePlayerFilter('${chip.key}')" class="hover:text-white transition-colors cursor-pointer" title="${window.getLang && window.getLang() === 'en' ? 'Remove filter' : 'Filtreyi kaldır'}">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                </button>
+                            </span>
+                        `).join('')}
+                        <button type="button" onclick="app.resetAllPlayerFilters()" class="text-xs text-rose-400 hover:text-rose-300 font-medium underline ml-2 cursor-pointer">
+                            ${window.getLang && window.getLang() === 'en' ? 'Clear all' : 'Tümünü Temizle'}
                         </button>
                     </div>
-
-                    <button onclick="app.openSimilarPlayersModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-scout-500/50 hover:text-scout-400 transition-all flex items-center gap-2">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        ${window.getLang && window.getLang() === 'en' ? 'Similar Players' : 'Benzer Oyuncular'}
-                    </button>
-                    <button onclick="app.openCompareModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-blue-500/50 hover:text-blue-400 transition-all flex items-center gap-2">
-                        <i data-lucide="scale" class="w-4 h-4"></i>
-                        ${window.getLang && window.getLang() === 'en' ? 'Compare' : 'Karşılaştır'}
-                    </button>
-                    <select onchange="app.updatePlayerFilter('potential', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                        <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
-                        <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
-                        <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
-                    </select>
-
-                    <select onchange="app.updatePlayerFilter('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                        <option value="newest" ${this.state.playerFilter.sort === 'newest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Newest' : 'Yeni'}</option>
-                        <option value="oldest" ${this.state.playerFilter.sort === 'oldest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Oldest' : 'Eski'}</option>
-                        <option value="rating_desc" ${this.state.playerFilter.sort === 'rating_desc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Highest Rating' : 'En Yüksek Puan'}</option>
-                        <option value="rating_asc" ${this.state.playerFilter.sort === 'rating_asc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Lowest Rating' : 'En Düşük Puan'}</option>
-                    </select>
-                </div>
+                ` : ''}
             </div>
 
             <!-- LİSTE -->
@@ -213,6 +511,60 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
         </div>
     `;
     lucide.createIcons();
+};
+
+ScoutApp.prototype.togglePlayerFilterPopover = function(e) {
+    if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+    this.state.playerFilterPopoverOpen = !this.state.playerFilterPopoverOpen;
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.closePlayerFilterPopover = function() {
+    this.state.playerFilterPopoverOpen = false;
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.updatePlayerAgePreset = function(preset) {
+    if (!this.state.playerFilter) this.state.playerFilter = {};
+    this.state.playerFilter.ageRange = preset;
+    this.state.playerFilter.minAge = '';
+    this.state.playerFilter.maxAge = '';
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.updatePlayerAgeInput = function(key, val) {
+    if (!this.state.playerFilter) this.state.playerFilter = {};
+    this.state.playerFilter[key] = val ? parseInt(val) : '';
+    this.state.playerFilter.ageRange = 'custom';
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.resetAllPlayerFilters = function() {
+    if (!this.state.playerFilter) this.state.playerFilter = {};
+    this.state.playerFilter.knowledgeLevel = 'all';
+    this.state.playerFilter.grade = 'all';
+    this.state.playerFilter.ageRange = 'all';
+    this.state.playerFilter.minAge = '';
+    this.state.playerFilter.maxAge = '';
+    this.state.playerFilter.detailedPosition = 'all';
+    this.state.playerFilter.foot = 'all';
+    this.state.playerFilter.potential = 'all';
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.clearSinglePlayerFilter = function(filterKey) {
+    if (!this.state.playerFilter) return;
+    if (filterKey === 'age') {
+        this.state.playerFilter.ageRange = 'all';
+        this.state.playerFilter.minAge = '';
+        this.state.playerFilter.maxAge = '';
+    } else {
+        this.state.playerFilter[filterKey] = 'all';
+    }
+    this.renderPlayers(document.getElementById('content-area'), true);
 };
 
 ScoutApp.prototype.togglePlayerFilter = function() {
@@ -244,6 +596,19 @@ ScoutApp.prototype.updatePlayerFilter = function(key, value) {
     this.state.playerFilter[key] = value;
     this.renderPlayers(document.getElementById('content-area'), true);
 };
+
+// Global click-outside listener for player filter popover
+if (typeof window !== 'undefined' && !window._playerFilterClickListenerAdded) {
+    window._playerFilterClickListenerAdded = true;
+    document.addEventListener('click', (ev) => {
+        if (!window.app || !window.app.state || !window.app.state.playerFilterPopoverOpen) return;
+        const container = document.getElementById('player-filter-container');
+        if (container && !container.contains(ev.target)) {
+            window.app.state.playerFilterPopoverOpen = false;
+            window.app.renderPlayers(document.getElementById('content-area'), true);
+        }
+    });
+}
 
 ScoutApp.prototype.getPlayerCardHTML = function(p) {
     const grade = this.getGrade(p.rating);

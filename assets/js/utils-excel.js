@@ -311,6 +311,55 @@
                 if (f.potential && f.potential !== 'all') {
                     playersToExport = playersToExport.filter(p => p.potential === f.potential);
                 }
+                // Bilgi Seviyesi
+                if (f.knowledgeLevel && f.knowledgeLevel !== 'all') {
+                    playersToExport = playersToExport.filter(p => {
+                        const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 };
+                        const pct = comp.pct !== undefined ? comp.pct : 100;
+                        if (f.knowledgeLevel === 'full') return pct === 100;
+                        if (f.knowledgeLevel === 'high') return pct >= 80;
+                        if (f.knowledgeLevel === 'mid') return pct >= 50 && pct < 80;
+                        if (f.knowledgeLevel === 'low') return pct < 50;
+                        return true;
+                    });
+                }
+                // Derece / Harf Notu
+                if (f.grade && f.grade !== 'all') {
+                    playersToExport = playersToExport.filter(p => {
+                        const gradeObj = this.getGrade ? this.getGrade(p.rating) : { letter: 'D' };
+                        const letter = gradeObj.letter || '';
+                        if (f.grade === 'A_group') return ['A+', 'A'].includes(letter);
+                        if (f.grade === 'B_group') return ['B+', 'B', 'B-'].includes(letter);
+                        if (f.grade === 'C_group') return ['C+', 'C', 'C-'].includes(letter);
+                        if (f.grade === 'D_group') return letter === 'D';
+                        return letter === f.grade;
+                    });
+                }
+                // Yaş Aralığı
+                if ((f.ageRange && f.ageRange !== 'all') || f.minAge || f.maxAge) {
+                    const minA = f.minAge ? parseInt(f.minAge) : null;
+                    const maxA = f.maxAge ? parseInt(f.maxAge) : null;
+                    playersToExport = playersToExport.filter(p => {
+                        const age = p.birthDate ? this.calculateAge(p.birthDate) : parseInt(p.age);
+                        if (isNaN(age)) return true;
+                        if (minA !== null && age < minA) return false;
+                        if (maxA !== null && age > maxA) return false;
+                        if (f.ageRange === 'u19') return age <= 19;
+                        if (f.ageRange === 'u21') return age <= 21;
+                        if (f.ageRange === 'u23') return age <= 23;
+                        if (f.ageRange === 'prime') return age >= 24 && age <= 29;
+                        if (f.ageRange === 'veteran') return age >= 30;
+                        return true;
+                    });
+                }
+                // Detaylı Mevki
+                if (f.detailedPosition && f.detailedPosition !== 'all') {
+                    playersToExport = playersToExport.filter(p => p.position === f.detailedPosition);
+                }
+                // Ayak
+                if (f.foot && f.foot !== 'all') {
+                    playersToExport = playersToExport.filter(p => p.foot === f.foot);
+                }
                 if (this.state.searchTerm) {
                     const t = this.state.searchTerm.toLowerCase();
                     playersToExport = playersToExport.filter(p => 
