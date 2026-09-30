@@ -694,23 +694,42 @@ ScoutApp.prototype.renderStatistics = function(c) {
 
     const yearsSet = new Set();
     yearsSet.add(new Date().getFullYear());
-    this.state.data.matches.forEach(m => {
+    yearsSet.add(2027);
+    yearsSet.add(new Date().getFullYear() + 1);
+
+    const getYearFromItem = (item) => {
+        if (!item) return null;
+        if (item.dateAdded && typeof item.dateAdded === 'string') {
+            if (item.dateAdded.includes('.')) {
+                const parts = item.dateAdded.split('.');
+                if (parts.length === 3) {
+                    const y = parseInt(parts[2], 10);
+                    if (!isNaN(y)) return y;
+                }
+            }
+            const d = new Date(item.dateAdded);
+            if (!isNaN(d.getTime())) return d.getFullYear();
+        }
+        if (item.id && Number(item.id) > 1000000000000) {
+            const d = new Date(Number(item.id));
+            if (!isNaN(d.getTime())) return d.getFullYear();
+        }
+        return null;
+    };
+
+    (this.state.data.matches || []).forEach(m => {
         if (m.watchedStatusDate) {
             const d = new Date(m.watchedStatusDate);
-            if (!isNaN(d)) yearsSet.add(d.getFullYear());
+            if (!isNaN(d.getTime())) yearsSet.add(d.getFullYear());
         }
     });
-    this.state.data.players.forEach(p => {
-        if (p.id && p.id > 1000000000000) {
-            const d = new Date(p.id);
-            if (!isNaN(d)) yearsSet.add(d.getFullYear());
-        }
+    (this.state.data.players || []).forEach(p => {
+        const y = getYearFromItem(p);
+        if (y) yearsSet.add(y);
     });
-    this.state.data.watchlist.forEach(w => {
-        if (w.id && w.id > 1000000000000) {
-            const d = new Date(w.id);
-            if (!isNaN(d)) yearsSet.add(d.getFullYear());
-        }
+    (this.state.data.watchlist || []).forEach(w => {
+        const y = getYearFromItem(w);
+        if (y) yearsSet.add(y);
     });
     const availableYears = Array.from(yearsSet).sort((a, b) => b - a);
     const selectedScoutYear = this.state.scoutActivityYear || new Date().getFullYear();
@@ -1722,6 +1741,11 @@ ScoutApp.prototype.initDashboardCharts = function() {
     }
 
     // 2. Monthly Scout Activity Column Chart
+    this.renderMonthlyActivityChart();
+};
+
+ScoutApp.prototype.renderMonthlyActivityChart = function() {
+    const isEn = window.getLang && window.getLang() === 'en';
     const monthNames = isEn 
         ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
         : ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
@@ -1738,32 +1762,53 @@ ScoutApp.prototype.initDashboardCharts = function() {
         });
     }
 
-    // Process players/watchlist items
-    this.state.data.players.forEach(p => {
-        if (p.id && p.id > 1000000000000) {
-            const d = new Date(p.id);
-            if (!isNaN(d) && d.getFullYear() === selectedYear) {
-                const monthObj = scoutMonths[d.getMonth()];
-                if (monthObj) monthObj.reports++;
+    const parseItemDate = (item) => {
+        if (!item) return null;
+        if (item.dateAdded && typeof item.dateAdded === 'string') {
+            if (item.dateAdded.includes('.')) {
+                const parts = item.dateAdded.split('.');
+                if (parts.length === 3) {
+                    const day = parseInt(parts[0], 10);
+                    const month = parseInt(parts[1], 10) - 1;
+                    const year = parseInt(parts[2], 10);
+                    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+                        return new Date(year, month, day);
+                    }
+                }
             }
+            const d = new Date(item.dateAdded);
+            if (!isNaN(d.getTime())) return d;
+        }
+        if (item.id && Number(item.id) > 1000000000000) {
+            const d = new Date(Number(item.id));
+            if (!isNaN(d.getTime())) return d;
+        }
+        return null;
+    };
+
+    // Process players
+    (this.state.data.players || []).forEach(p => {
+        const d = parseItemDate(p);
+        if (d && d.getFullYear() === selectedYear) {
+            const monthObj = scoutMonths[d.getMonth()];
+            if (monthObj) monthObj.reports++;
         }
     });
 
-    this.state.data.watchlist.forEach(w => {
-        if (w.id && w.id > 1000000000000) {
-            const d = new Date(w.id);
-            if (!isNaN(d) && d.getFullYear() === selectedYear) {
-                const monthObj = scoutMonths[d.getMonth()];
-                if (monthObj) monthObj.reports++;
-            }
+    // Process watchlist
+    (this.state.data.watchlist || []).forEach(w => {
+        const d = parseItemDate(w);
+        if (d && d.getFullYear() === selectedYear) {
+            const monthObj = scoutMonths[d.getMonth()];
+            if (monthObj) monthObj.reports++;
         }
     });
 
     // Process watched matches
-    this.state.data.matches.forEach(m => {
+    (this.state.data.matches || []).forEach(m => {
         if (m.watchedStatus === 'watched' && m.watchedStatusDate) {
             const d = new Date(m.watchedStatusDate);
-            if (!isNaN(d) && d.getFullYear() === selectedYear) {
+            if (!isNaN(d.getTime()) && d.getFullYear() === selectedYear) {
                 const monthObj = scoutMonths[d.getMonth()];
                 if (monthObj) monthObj.matches++;
             }
@@ -1776,8 +1821,16 @@ ScoutApp.prototype.initDashboardCharts = function() {
 
     const monthlyChartEl = document.querySelector("#monthly-chart");
     if (monthlyChartEl && typeof ApexCharts !== 'undefined') {
+        if (this.monthlyChartInstance) {
+            try {
+                this.monthlyChartInstance.destroy();
+            } catch (e) {
+                console.error(e);
+            }
+            this.monthlyChartInstance = null;
+        }
         monthlyChartEl.innerHTML = '';
-        const monthlyChart = new ApexCharts(monthlyChartEl, {
+        this.monthlyChartInstance = new ApexCharts(monthlyChartEl, {
             series: [{
                 name: isEn ? 'Added Reports' : 'Eklenen Raporlar',
                 data: seriesReports
@@ -1787,8 +1840,7 @@ ScoutApp.prototype.initDashboardCharts = function() {
             }],
             chart: {
                 type: 'bar',
-                height: 210,
-                offsetY: 0,
+                height: '100%',
                 background: 'transparent',
                 fontFamily: 'Outfit, Inter, sans-serif',
                 foreColor: '#94a3b8',
@@ -1796,21 +1848,17 @@ ScoutApp.prototype.initDashboardCharts = function() {
                 animations: { 
                     enabled: true,
                     easing: 'easeinout',
-                    speed: 1000,
-                    animateGradually: {
-                        enabled: true,
-                        delay: 200
-                    },
+                    speed: 600,
                     dynamicAnimation: {
                         enabled: true,
-                        speed: 400
+                        speed: 350
                     }
                 }
             },
             plotOptions: {
                 bar: {
                     horizontal: false,
-                    columnWidth: '55%',
+                    columnWidth: '50%',
                     borderRadius: 4
                 },
             },
@@ -1827,7 +1875,7 @@ ScoutApp.prototype.initDashboardCharts = function() {
                 borderColor: '#1e293b',
                 strokeDashArray: 4,
                 padding: {
-                    top: 10,
+                    top: 0,
                     right: 10,
                     bottom: 0,
                     left: 10
@@ -1839,7 +1887,14 @@ ScoutApp.prototype.initDashboardCharts = function() {
             },
             yaxis: {
                 title: { text: isEn ? 'Count' : 'Adet', style: { color: '#94a3b8', fontSize: '10px' } },
-                labels: { style: { colors: '#94a3b8', fontSize: '10px' } }
+                labels: { 
+                    style: { colors: '#94a3b8', fontSize: '10px' },
+                    formatter: function (val) {
+                        return Number.isInteger(val) ? val : '';
+                    }
+                },
+                min: 0,
+                forceNiceScale: true
             },
             fill: {
                 type: 'gradient',
@@ -1864,13 +1919,14 @@ ScoutApp.prototype.initDashboardCharts = function() {
             },
             legend: {
                 position: 'top',
-                horizontalAlign: 'center',
-                floating: true,
-                offsetY: -30,
+                horizontalAlign: 'right',
+                floating: false,
+                offsetY: 0,
                 offsetX: 0,
                 labels: { colors: '#94a3b8' },
                 fontSize: '10px',
-                markers: { radius: 12, width: 8, height: 8 }
+                markers: { radius: 12, width: 8, height: 8 },
+                itemMargin: { horizontal: 6, vertical: 0 }
             },
             responsive: [{
                 breakpoint: 640,
@@ -1883,14 +1939,19 @@ ScoutApp.prototype.initDashboardCharts = function() {
                 }
             }]
         });
-        monthlyChart.render();
+        this.monthlyChartInstance.render();
     }
 };
 
 ScoutApp.prototype.changeScoutActivityYear = function(year) {
-    this.state.scoutActivityYear = parseInt(year);
-    const mainContent = document.getElementById('main-content');
-    if (mainContent) {
-        this.renderStatistics(mainContent);
+    this.state.scoutActivityYear = parseInt(year, 10);
+    const monthlyChartEl = document.querySelector("#monthly-chart");
+    if (monthlyChartEl) {
+        this.renderMonthlyActivityChart();
+    } else {
+        const contentArea = document.getElementById('content-area');
+        if (contentArea) {
+            this.renderStatistics(contentArea);
+        }
     }
 };
