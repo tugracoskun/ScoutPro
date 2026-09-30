@@ -25,31 +25,31 @@ ScoutApp.prototype.renderAnalytics = function(c) {
                     <!-- Pozisyon Seçimi (Yatay olarak kısıldı: col-span-2) -->
                     <div class="md:col-span-2">
                         <label class="text-[11px] font-bold text-slate-400 ml-1 mb-1 block">${t('dh_select_pos')}</label>
-                        <div class="relative">
-                            <select id="analytics-pos" onchange="app.updateAnalyticsPos(this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl pl-3 pr-8 py-2 text-white focus:border-scout-500 outline-none appearance-none text-xs cursor-pointer truncate">
+                        <div class="relative group">
+                            <select id="analytics-pos" onchange="app.updateAnalyticsPos(this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl pl-3.5 pr-8 py-2.5 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-xs font-semibold cursor-pointer truncate transition-all shadow-sm">
                                 ${posOptions}
                             </select>
-                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
+                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
                         </div>
                     </div>
                     
                     <!-- X Ekseni Özelliği (col-span-3) -->
                     <div class="md:col-span-3">
                         <label class="text-[11px] font-bold text-slate-400 ml-1 mb-1 block">${t('dh_x_axis')}</label>
-                        <div class="relative">
-                            <select id="analytics-x" onchange="app.updateAnalyticsFilter('xAxis', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl pl-3 pr-8 py-2 text-white focus:border-scout-500 outline-none appearance-none text-xs cursor-pointer disabled:opacity-50" ${!this.state.analyticsFilter.pos ? 'disabled' : ''}>
+                        <div class="relative group">
+                            <select id="analytics-x" onchange="app.updateAnalyticsFilter('xAxis', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl pl-3.5 pr-8 py-2.5 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm" ${!this.state.analyticsFilter.pos ? 'disabled' : ''}>
                             </select>
-                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
+                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
                         </div>
                     </div>
                     
                     <!-- Y Ekseni Özelliği (col-span-3) -->
                     <div class="md:col-span-3">
                         <label class="text-[11px] font-bold text-slate-400 ml-1 mb-1 block">${t('dh_y_axis')}</label>
-                        <div class="relative">
-                            <select id="analytics-y" onchange="app.updateAnalyticsFilter('yAxis', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl pl-3 pr-8 py-2 text-white focus:border-scout-500 outline-none appearance-none text-xs cursor-pointer disabled:opacity-50" ${!this.state.analyticsFilter.pos ? 'disabled' : ''}>
+                        <div class="relative group">
+                            <select id="analytics-y" onchange="app.updateAnalyticsFilter('yAxis', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl pl-3.5 pr-8 py-2.5 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm" ${!this.state.analyticsFilter.pos ? 'disabled' : ''}>
                             </select>
-                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
+                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
                         </div>
                     </div>
 
@@ -65,13 +65,13 @@ ScoutApp.prototype.renderAnalytics = function(c) {
                     <!-- Potansiyel Seçimi (En Sağ Üstte: col-span-2) -->
                     <div class="md:col-span-2">
                         <label class="text-[11px] font-bold text-slate-400 ml-1 mb-1 block">Potansiyel</label>
-                        <div class="relative">
-                            <select onchange="app.updateAnalyticsFilter('potential', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl pl-3 pr-8 py-2 text-white focus:border-scout-500 outline-none appearance-none text-xs cursor-pointer">
+                        <div class="relative group">
+                            <select onchange="app.updateAnalyticsFilter('potential', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl pl-3.5 pr-8 py-2.5 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-xs font-semibold cursor-pointer transition-all shadow-sm">
                                 <option value="all" class="bg-dark-900" ${this.state.analyticsFilter.potential === 'all' ? 'selected' : ''}>Tümü</option>
                                 <option value="Yüksek" class="bg-dark-900" ${this.state.analyticsFilter.potential === 'Yüksek' ? 'selected' : ''}>Yüksek</option>
                                 <option value="Düşük" class="bg-dark-900" ${this.state.analyticsFilter.potential === 'Düşük' ? 'selected' : ''}>Düşük</option>
                             </select>
-                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
+                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></div>
                         </div>
                     </div>
                 </div>

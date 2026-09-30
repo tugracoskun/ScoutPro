@@ -573,3 +573,122 @@ html.light textarea::placeholder { color: #94a3b8; }
 
 /* ─── Confirm / Modal overlay ─── */
 html.light .bg-dark-950\/80 { background-color: rgba(248, 250, 252, 0.85); }
+
+/* ==========================================================================
+   MODERN SELECT & DROPDOWN SYSTEM (SCOUTPRO DESIGN SYSTEM)
+   ========================================================================== */
+
+/* 1. Global Select Modernization */
+select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-color: #0b1329 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #1e293b !important;
+    border-radius: 0.75rem !important;
+    font-family: 'Outfit', 'Inter', -apple-system, sans-serif !important;
+    cursor: pointer !important;
+    outline: none !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+}
+
+select:hover:not(:disabled) {
+    border-color: #3b82f6 !important;
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(59, 130, 246, 0.2) !important;
+}
+
+select:focus:not(:disabled) {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2), 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+
+select:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+    border-color: #1e293b !important;
+}
+
+/* Option & Optgroup styling in Chromium / Electron */
+select option {
+    background-color: #0b1329 !important;
+    color: #f1f5f9 !important;
+    padding: 10px 14px !important;
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+}
+
+select option:hover,
+select option:focus,
+select option:checked {
+    background: #10b981 !important;
+    background-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+select optgroup {
+    background-color: #070d1d !important;
+    color: #34d399 !important;
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.05em !important;
+    padding: 8px 12px !important;
+    text-transform: uppercase !important;
+}
+
+/* Standalone modern select with embedded SVG arrow */
+.modern-select {
+    padding-right: 2.25rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 0.875rem !important;
+}
+
+.modern-select:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+/* Light Mode Overrides */
+html.light select {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.light select:hover:not(:disabled) {
+    border-color: #3b82f6 !important;
+    background-color: #f8fafc !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.light select:focus:not(:disabled) {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
+}
+
+html.light select option {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+
+html.light select option:checked {
+    background-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+html.light select optgroup {
+    background-color: #f1f5f9 !important;
+    color: #059669 !important;
+}
+
+html.light .modern-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}

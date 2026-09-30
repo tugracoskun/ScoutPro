@@ -48,10 +48,12 @@ ScoutApp.prototype.openEditPlayerModal = function(id) {
                         ${this.createInput('edit-p-market-value', t('market_value'), 'Örn: 5000000', 'number', p.marketValue || '')}
                         <div class="flex flex-col gap-1.5">
                             <label class="text-xs font-bold text-slate-400 ml-1">${t('potential')}</label>
-                            <select id="edit-p-potential" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none text-sm">
-                                <option value="Düşük" ${p.potential === 'Düşük' ? 'selected' : ''}>${t('potential_low')}</option>
-                                <option value="Yüksek" ${p.potential === 'Yüksek' ? 'selected' : ''}>${t('potential_high')}</option>
-                            </select>
+                            <div class="relative group">
+                                <select id="edit-p-potential" class="modern-select w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none text-sm cursor-pointer transition-all shadow-sm">
+                                    <option value="Düşük" ${p.potential === 'Düşük' ? 'selected' : ''}>${t('potential_low')}</option>
+                                    <option value="Yüksek" ${p.potential === 'Yüksek' ? 'selected' : ''}>${t('potential_high')}</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>

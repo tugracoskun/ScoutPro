@@ -423,19 +423,21 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
                                             <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
                                             <span>${window.getLang && window.getLang() === 'en' ? 'Detailed Position' : 'Detaylı Mevki'}</span>
                                         </label>
-                                        <select onchange="app.updatePlayerFilter('detailedPosition', this.value)" class="w-full bg-dark-950 border border-dark-800 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                                            <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Positions' : 'Tüm Pozisyonlar'}</option>
-                                            <option value="Kaleci" ${this.state.playerFilter.detailedPosition === 'Kaleci' ? 'selected' : ''}>Kaleci</option>
-                                            <option value="Stoper" ${this.state.playerFilter.detailedPosition === 'Stoper' ? 'selected' : ''}>Stoper</option>
-                                            <option value="Sağ Bek" ${this.state.playerFilter.detailedPosition === 'Sağ Bek' ? 'selected' : ''}>Sağ Bek</option>
-                                            <option value="Sol Bek" ${this.state.playerFilter.detailedPosition === 'Sol Bek' ? 'selected' : ''}>Sol Bek</option>
-                                            <option value="Defansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Defansif Orta Saha' ? 'selected' : ''}>Defansif Orta Saha</option>
-                                            <option value="Orta Saha" ${this.state.playerFilter.detailedPosition === 'Orta Saha' ? 'selected' : ''}>Orta Saha</option>
-                                            <option value="Ofansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Ofansif Orta Saha' ? 'selected' : ''}>Ofansif Orta Saha</option>
-                                            <option value="Sağ Kanat" ${this.state.playerFilter.detailedPosition === 'Sağ Kanat' ? 'selected' : ''}>Sağ Kanat</option>
-                                            <option value="Sol Kanat" ${this.state.playerFilter.detailedPosition === 'Sol Kanat' ? 'selected' : ''}>Sol Kanat</option>
-                                            <option value="Santrafor" ${this.state.playerFilter.detailedPosition === 'Santrafor' ? 'selected' : ''}>Santrafor</option>
-                                        </select>
+                                        <div class="relative">
+                                            <select onchange="app.updatePlayerFilter('detailedPosition', this.value)" class="modern-select w-full bg-dark-950 border border-dark-800 hover:border-dark-700 text-slate-300 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-scout-500 cursor-pointer transition-all">
+                                                <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Positions' : 'Tüm Pozisyonlar'}</option>
+                                                <option value="Kaleci" ${this.state.playerFilter.detailedPosition === 'Kaleci' ? 'selected' : ''}>Kaleci</option>
+                                                <option value="Stoper" ${this.state.playerFilter.detailedPosition === 'Stoper' ? 'selected' : ''}>Stoper</option>
+                                                <option value="Sağ Bek" ${this.state.playerFilter.detailedPosition === 'Sağ Bek' ? 'selected' : ''}>Sağ Bek</option>
+                                                <option value="Sol Bek" ${this.state.playerFilter.detailedPosition === 'Sol Bek' ? 'selected' : ''}>Sol Bek</option>
+                                                <option value="Defansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Defansif Orta Saha' ? 'selected' : ''}>Defansif Orta Saha</option>
+                                                <option value="Orta Saha" ${this.state.playerFilter.detailedPosition === 'Orta Saha' ? 'selected' : ''}>Orta Saha</option>
+                                                <option value="Ofansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Ofansif Orta Saha' ? 'selected' : ''}>Ofansif Orta Saha</option>
+                                                <option value="Sağ Kanat" ${this.state.playerFilter.detailedPosition === 'Sağ Kanat' ? 'selected' : ''}>Sağ Kanat</option>
+                                                <option value="Sol Kanat" ${this.state.playerFilter.detailedPosition === 'Sol Kanat' ? 'selected' : ''}>Sol Kanat</option>
+                                                <option value="Santrafor" ${this.state.playerFilter.detailedPosition === 'Santrafor' ? 'selected' : ''}>Santrafor</option>
+                                            </select>
+                                        </div>
                                     </div>
 
                                     <!-- 5. KULLANDIĞI AYAK -->
@@ -464,19 +466,29 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
                         </div>
 
                         <!-- Hızlı Potansiyel Seçimi -->
-                        <select onchange="app.updatePlayerFilter('potential', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                            <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
-                            <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
-                            <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
-                        </select>
+                        <div class="relative group">
+                            <select onchange="app.updatePlayerFilter('potential', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
+                                <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
+                                <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
+                            </select>
+                            <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-purple-400 group-hover:scale-110 transition-transform">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </div>
+                        </div>
 
                         <!-- Sıralama -->
-                        <select onchange="app.updatePlayerFilter('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                            <option value="newest" ${this.state.playerFilter.sort === 'newest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Newest' : 'Yeni'}</option>
-                            <option value="oldest" ${this.state.playerFilter.sort === 'oldest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Oldest' : 'Eski'}</option>
-                            <option value="rating_desc" ${this.state.playerFilter.sort === 'rating_desc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Highest Rating' : 'En Yüksek Puan'}</option>
-                            <option value="rating_asc" ${this.state.playerFilter.sort === 'rating_asc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Lowest Rating' : 'En Düşük Puan'}</option>
-                        </select>
+                        <div class="relative group">
+                            <select onchange="app.updatePlayerFilter('sort', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                <option value="newest" ${this.state.playerFilter.sort === 'newest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Newest' : 'Yeni'}</option>
+                                <option value="oldest" ${this.state.playerFilter.sort === 'oldest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Oldest' : 'Eski'}</option>
+                                <option value="rating_desc" ${this.state.playerFilter.sort === 'rating_desc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Highest Rating' : 'En Yüksek Puan'}</option>
+                                <option value="rating_asc" ${this.state.playerFilter.sort === 'rating_asc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Lowest Rating' : 'En Düşük Puan'}</option>
+                            </select>
+                            <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-scout-400 group-hover:scale-110 transition-transform">
+                                <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -810,7 +810,7 @@
                             <i data-lucide="target" class="w-3.5 h-3.5 text-scout-400"></i>
                             Hedef Bölüm
                         </label>
-                        <select id="excel-target-select" onchange="app.handleExcelTargetChange(this.value)" class="w-full bg-dark-900 border border-dark-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-scout-500 outline-none cursor-pointer">
+                        <select id="excel-target-select" onchange="app.handleExcelTargetChange(this.value)" class="modern-select w-full bg-dark-900 hover:bg-dark-850 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-2.5 text-sm text-white focus:border-scout-500 outline-none cursor-pointer transition-all shadow-sm">
                             <option value="players" ${defaultTarget === 'players' ? 'selected' : ''}>Oyuncular Havuzu (Detaylı Scout Raporları)</option>
                             <option value="watchlist" ${defaultTarget === 'watchlist' ? 'selected' : ''}>Aday Havuzu (Watchlist / Ön Takip)</option>
                         </select>

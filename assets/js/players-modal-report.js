@@ -42,10 +42,12 @@ ScoutApp.prototype.openNewReportMode = function(id) {
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label class="text-xs font-bold text-slate-400 ml-1">${t('potential')}</label>
-                    <select id="new-rep-potential" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-green-500 outline-none text-sm cursor-pointer">
-                        <option value="Düşük" ${p.potential === 'Düşük' ? 'selected' : ''}>${t('potential_low')}</option>
-                        <option value="Yüksek" ${p.potential === 'Yüksek' ? 'selected' : ''}>${t('potential_high')}</option>
-                    </select>
+                    <div class="relative group">
+                        <select id="new-rep-potential" class="modern-select w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-green-500 outline-none text-sm cursor-pointer transition-all shadow-sm">
+                            <option value="Düşük" ${p.potential === 'Düşük' ? 'selected' : ''}>${t('potential_low')}</option>
+                            <option value="Yüksek" ${p.potential === 'Yüksek' ? 'selected' : ''}>${t('potential_high')}</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label class="text-xs font-bold text-slate-400 ml-1">${t('source')}</label>
@@ -55,14 +57,16 @@ ScoutApp.prototype.openNewReportMode = function(id) {
                     <label class="text-xs font-bold text-slate-400 ml-1 flex items-center justify-between">
                         <span>${t('watched_match')}</span>
                     </label>
-                    <select id="new-rep-match" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-green-500 outline-none text-sm cursor-pointer">
-                        ${filteredMatches.length > 0 ? `
-                            <option value="">-- ${t('select_match_optional')} --</option>
-                            ${filteredMatches.map(m => `<option value="${m.id}" ${defaultMatchId == m.id ? 'selected' : ''}>${this.getMatchDisplay(m)}</option>`).join('')}
-                        ` : `
-                            <option value="">-- ${window.getLang && window.getLang() === 'en' ? 'No matches found' : 'Maç bulunamadı'} --</option>
-                        `}
-                    </select>
+                    <div class="relative group">
+                        <select id="new-rep-match" class="modern-select w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-green-500 outline-none text-sm cursor-pointer transition-all shadow-sm">
+                            ${filteredMatches.length > 0 ? `
+                                <option value="">-- ${t('select_match_optional')} --</option>
+                                ${filteredMatches.map(m => `<option value="${m.id}" ${defaultMatchId == m.id ? 'selected' : ''}>${this.getMatchDisplay(m)}</option>`).join('')}
+                            ` : `
+                                <option value="">-- ${window.getLang && window.getLang() === 'en' ? 'No matches found' : 'Maç bulunamadı'} --</option>
+                            `}
+                        </select>
+                    </div>
                 </div>
             </div>
 

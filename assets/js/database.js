@@ -642,7 +642,7 @@ ScoutApp.prototype.openAddYouthTeamModal = function (cId) {
                 <p class="text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Hızlı Oluştur — Mevcut Kulüpten</p>
                 <p class="text-[11px] text-slate-500 mb-3">Bu ülkedeki bir kulübü seçin, gençlik takımı otomatik oluşturulsun.</p>
                 <div class="grid grid-cols-1 gap-3">
-                    <select id="youth-base-club-select" onchange="app.onYouthBaseClubChange(this)" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white text-sm focus:border-emerald-500 outline-none">
+                    <select id="youth-base-club-select" onchange="app.onYouthBaseClubChange(this)" class="modern-select w-full bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-2.5 text-white text-sm focus:border-emerald-500 outline-none cursor-pointer transition-all shadow-sm">
                         <option value="">-- Kulüp Seçin --</option>
                         ${clubTeamOptions}
                     </select>

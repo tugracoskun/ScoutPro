@@ -49,12 +49,12 @@ ScoutApp.prototype.renderNewReport = function(c) {
 
                     <div class="flex flex-col gap-1.5">
                         <label class="text-xs font-bold text-slate-400 ml-1">${t('potential')}</label>
-                        <div class="relative">
-                            <select onchange="app.updateRep('potential', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none appearance-none text-sm cursor-pointer">
+                        <div class="relative group">
+                            <select onchange="app.updateRep('potential', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-sm font-medium cursor-pointer transition-all shadow-sm">
                                 <option value="Düşük" ${this.state.newReport.potential === 'Düşük' ? 'selected' : ''}>${t('potential_low')}</option>
                                 <option value="Yüksek" ${this.state.newReport.potential === 'Yüksek' ? 'selected' : ''}>${t('potential_high')}</option>
                             </select>
-                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
                         </div>
                     </div>
                     ${this.createInput('rep-source', t('source'), 'Örn: Altyapı', 'text', this.state.newReport.source, "app.updateRep('source', this.value)")}
@@ -74,8 +74,8 @@ ScoutApp.prototype.renderNewReport = function(c) {
                             <label class="text-xs font-bold text-slate-400 ml-1 flex items-center justify-between">
                                 <span>${t('watched_match')} <span class="text-slate-500 font-normal">(${t('optional')})</span></span>
                             </label>
-                            <div class="relative">
-                                <select id="rep-match-select" onchange="app.updateRep('matchId', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none appearance-none text-sm cursor-pointer">
+                            <div class="relative group">
+                                <select id="rep-match-select" onchange="app.updateRep('matchId', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-sm font-medium cursor-pointer transition-all shadow-sm">
                                     ${filteredMatches.length > 0 ? `
                                         <option value="">-- ${t('select_match_optional')} --</option>
                                         ${filteredMatches.map(m => `<option value="${m.id}" ${this.state.newReport.matchId == m.id ? 'selected' : ''}>${this.getMatchDisplay(m)}</option>`).join('')}
@@ -83,7 +83,7 @@ ScoutApp.prototype.renderNewReport = function(c) {
                                         <option value="">-- ${noMatchesText} --</option>
                                     `}
                                 </select>
-                                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
+                                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
                             </div>
                         </div>
                         `;

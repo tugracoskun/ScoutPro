@@ -250,7 +250,7 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                             <!-- ÖZEL LİSTE SEÇİMİ -->
                             <div class="flex flex-col gap-1.5">
                                 <label class="text-xs font-bold text-slate-400 ml-1">Eklenecek Liste / Etiket</label>
-                                <select id="wl-target-list" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none text-sm cursor-pointer">
+                                <select id="wl-target-list" class="modern-select w-full bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none text-sm cursor-pointer shadow-sm transition-all">
                                     <option value="">Varsayılan (Etiketsiz)</option>
                                     ${availableLists.map(l => `<option value="${l.id}" ${(filter.listId === l.id) ? 'selected' : ''}>${l.name}</option>`).join('')}
                                 </select>
@@ -303,12 +303,17 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                         </button>
                     </div>
 
-                    <select onchange="app.filterWatchlist('sort', this.value)" class="bg-dark-900 border border-dark-700 text-slate-300 text-xs rounded-lg px-3 py-2 outline-none focus:border-scout-500 cursor-pointer">
-                        <option value="newest" ${filter.sort === 'newest' ? 'selected' : ''}>${t('sort_newest')}</option>
-                        <option value="oldest" ${filter.sort === 'oldest' ? 'selected' : ''}>${t('sort_oldest')}</option>
-                        <option value="az" ${filter.sort === 'az' ? 'selected' : ''}>${t('sort_az')}</option>
-                        <option value="za" ${filter.sort === 'za' ? 'selected' : ''}>${t('sort_za')}</option>
-                    </select>
+                    <div class="relative group">
+                        <select onchange="app.filterWatchlist('sort', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                            <option value="newest" ${filter.sort === 'newest' ? 'selected' : ''}>${t('sort_newest')}</option>
+                            <option value="oldest" ${filter.sort === 'oldest' ? 'selected' : ''}>${t('sort_oldest')}</option>
+                            <option value="az" ${filter.sort === 'az' ? 'selected' : ''}>${t('sort_az')}</option>
+                            <option value="za" ${filter.sort === 'za' ? 'selected' : ''}>${t('sort_za')}</option>
+                        </select>
+                        <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-scout-400 group-hover:scale-110 transition-transform">
+                            <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
+                        </div>
+                    </div>
                 </div>
             </div>
 

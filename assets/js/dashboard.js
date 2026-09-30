@@ -1085,9 +1085,22 @@ ScoutApp.prototype.renderStatistics = function(c) {
                         <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
                             <i data-lucide="bar-chart-3" class="w-4 h-4 text-scout-500"></i> ${window.getLang() === 'en' ? 'Monthly Scout Activity' : 'Aylık Gözlem Aktivitesi'}
                         </h3>
-                        <select onchange="app.changeScoutActivityYear(this.value)" class="text-[10px] font-black text-slate-400 hover:text-white bg-dark-950/80 border border-dark-850 hover:border-dark-700 rounded px-1.5 py-0.5 outline-none focus:border-scout-500/50 cursor-pointer transition-colors">
-                            ${availableYears.map(y => `<option value="${y}" ${y === selectedScoutYear ? 'selected' : ''}>${y}</option>`).join('')}
-                        </select>
+                        <!-- Modern Year Selector Custom Dropdown -->
+                        <div class="relative z-30" id="scout-year-dropdown-wrap">
+                            <button type="button" onclick="app.toggleScoutYearDropdown(event)" class="text-xs font-bold text-slate-300 hover:text-white bg-dark-950/90 hover:bg-dark-900 border border-dark-700/80 hover:border-scout-500/50 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-sm transition-all cursor-pointer group">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-scout-400 group-hover:scale-110 transition-transform"></i>
+                                <span id="selected-scout-year-label">${selectedScoutYear}</span>
+                                <i data-lucide="chevron-down" id="scout-year-chevron" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-transform duration-200"></i>
+                            </button>
+                            <div id="scout-year-dropdown-menu" class="hidden absolute right-0 top-full mt-1.5 w-32 bg-dark-950/98 backdrop-blur-xl border border-dark-700/80 rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1">
+                                ${availableYears.map(y => `
+                                    <div onclick="app.selectScoutActivityYear(${y})" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center justify-between ${y === selectedScoutYear ? 'bg-scout-600/20 text-scout-400 font-bold border border-scout-500/30' : 'text-slate-300 hover:bg-dark-800/80 hover:text-white'}">
+                                        <span>${y}</span>
+                                        ${y === selectedScoutYear ? '<i data-lucide="check" class="w-3.5 h-3.5 text-scout-400"></i>' : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
                     </div>
                     <div id="monthly-chart" class="flex-1 w-full min-h-0 relative z-10"></div>
                 </div>
@@ -1954,4 +1967,40 @@ ScoutApp.prototype.changeScoutActivityYear = function(year) {
             this.renderStatistics(contentArea);
         }
     }
+};
+
+ScoutApp.prototype.toggleScoutYearDropdown = function(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('scout-year-dropdown-menu');
+    const chevron = document.getElementById('scout-year-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+        menu.classList.remove('hidden');
+        if (chevron) chevron.classList.add('rotate-180');
+        const closeHandler = (ev) => {
+            if (!ev.target.closest('#scout-year-dropdown-wrap')) {
+                menu.classList.add('hidden');
+                if (chevron) chevron.classList.remove('rotate-180');
+                document.removeEventListener('click', closeHandler);
+            }
+        };
+        setTimeout(() => document.addEventListener('click', closeHandler), 10);
+    } else {
+        menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+    }
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+};
+
+ScoutApp.prototype.selectScoutActivityYear = function(year) {
+    const label = document.getElementById('selected-scout-year-label');
+    if (label) label.innerText = year;
+    const menu = document.getElementById('scout-year-dropdown-menu');
+    if (menu) menu.classList.add('hidden');
+    const chevron = document.getElementById('scout-year-chevron');
+    if (chevron) chevron.classList.remove('rotate-180');
+    this.changeScoutActivityYear(year);
 };

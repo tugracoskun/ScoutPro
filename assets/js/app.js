@@ -772,14 +772,14 @@ class ScoutApp {
 
     createSelect(id, label, options, val='', evt='', isFull=false) {
         return `
-            <div class="flex flex-col gap-1.5 w-full">
+            <div class="flex flex-col gap-1.5 w-full relative z-10">
                 ${label ? `<label class="text-xs font-bold text-slate-400 ml-1">${label}</label>` : ''}
-                <div class="relative">
-                    <select id="${id}" onchange="${evt}" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none appearance-none text-sm">
+                <div class="relative group">
+                    <select id="${id}" onchange="${evt}" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-sm font-medium relative z-20 cursor-pointer transition-all shadow-sm">
                         <option value="" disabled ${!val?'selected':''}>Seçiniz</option>
                         ${options.map(o => `<option value="${o.val}" ${val==o.val?'selected':''}>${o.txt}</option>`).join('')}
                     </select>
-                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white z-30 transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
                 </div>
             </div>
         `;
@@ -880,12 +880,12 @@ class ScoutApp {
                          <!-- YENİ: POTANSİYEL SEÇİMİ -->
                         <div class="flex flex-col gap-1.5">
                             <label class="text-xs font-bold text-slate-400 ml-1">Potansiyel Durumu</label>
-                            <div class="relative">
-                                <select onchange="app.updateRep('potential', this.value)" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-4 py-3 text-white focus:border-scout-500 outline-none appearance-none text-sm">
+                            <div class="relative group">
+                                <select onchange="app.updateRep('potential', this.value)" class="w-full bg-dark-950/90 hover:bg-dark-950 border border-dark-700 hover:border-dark-600 rounded-xl px-4 py-3 text-white focus:border-scout-500 focus:ring-1 focus:ring-scout-500/20 outline-none appearance-none text-sm font-medium transition-all shadow-sm cursor-pointer">
                                     <option value="Düşük" ${this.state.newReport.potential === 'Düşük' ? 'selected' : ''}>Düşük (Standart)</option>
                                     <option value="Yüksek" ${this.state.newReport.potential === 'Yüksek' ? 'selected' : ''}>Yüksek (Gelişime Açık)</option>
                                 </select>
-                                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
+                                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-white transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
                             </div>
                         </div>
 

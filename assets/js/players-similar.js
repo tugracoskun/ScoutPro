@@ -273,12 +273,14 @@ ScoutApp.prototype.openSimilarPlayersModal = function(prefillId = null) {
                             Aynı Mevki
                         </button>
 
-                        <select onchange="app.setSimilarFilter('minMatch', parseInt(this.value))" class="h-9 px-3 bg-dark-900 border border-dark-700 text-slate-300 text-xs font-bold rounded-xl outline-none focus:border-scout-500 cursor-pointer">
-                            <option value="50" ${this.state.similarAnalysis.minMatch === 50 ? 'selected' : ''}>%50+ Eşleşme</option>
-                            <option value="70" ${this.state.similarAnalysis.minMatch === 70 ? 'selected' : ''}>%70+ Eşleşme</option>
-                            <option value="80" ${this.state.similarAnalysis.minMatch === 80 ? 'selected' : ''}>%80+ Eşleşme</option>
-                            <option value="85" ${this.state.similarAnalysis.minMatch === 85 ? 'selected' : ''}>%85+ Eşleşme</option>
-                        </select>
+                        <div class="relative">
+                            <select onchange="app.setSimilarFilter('minMatch', parseInt(this.value))" class="modern-select h-9 pl-3.5 pr-8 bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-bold rounded-xl outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                <option value="50" ${this.state.similarAnalysis.minMatch === 50 ? 'selected' : ''}>%50+ Eşleşme</option>
+                                <option value="70" ${this.state.similarAnalysis.minMatch === 70 ? 'selected' : ''}>%70+ Eşleşme</option>
+                                <option value="80" ${this.state.similarAnalysis.minMatch === 80 ? 'selected' : ''}>%80+ Eşleşme</option>
+                                <option value="85" ${this.state.similarAnalysis.minMatch === 85 ? 'selected' : ''}>%85+ Eşleşme</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
