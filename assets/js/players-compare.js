@@ -313,102 +313,180 @@ ScoutApp.prototype.renderComparison = function() {
     if (leg2) leg2.innerText = p2.name;
 
     // ----------------------------------------------------
-    // Oyuncu Bilgi Kartları (Genişletilmiş Künye & Puan)
+    // Oyuncu Bilgi Kartları (Genişletilmiş Künye, Puan, Bilgi Seviyesi & Profil Butonları)
     // ----------------------------------------------------
     const p1Team = this.getTeamName(p1.teamId) || '-';
     const p2Team = this.getTeamName(p2.teamId) || '-';
 
+    // Bilgi Seviyesi (Data Completeness) Hesaplama
+    const comp1 = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p1) : { total: 0, observed: 0, missing: 0, pct: 100 };
+    const comp2 = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p2) : { total: 0, observed: 0, missing: 0, pct: 100 };
+
+    const comp1Color = comp1.pct === 100 ? 'text-emerald-400' : (comp1.pct >= 70 ? 'text-scout-400' : 'text-amber-400');
+    const comp1Bar = comp1.pct === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : (comp1.pct >= 70 ? 'bg-gradient-to-r from-scout-500 to-emerald-400' : 'bg-gradient-to-r from-amber-500 to-orange-400');
+    const comp1Badge = comp1.missing > 0 
+        ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${comp1.pct >= 70 ? 'bg-scout-500/15 text-scout-400 border border-scout-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'} font-mono">%${comp1.pct} ${isEn ? 'Data' : 'Bilgi'} (${comp1.missing} ${isEn ? 'missing' : 'eksik'})</span>`
+        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono">%100 ${isEn ? 'Full Data' : 'Tam Bilgi'}</span>`;
+
+    const comp2Color = comp2.pct === 100 ? 'text-emerald-400' : (comp2.pct >= 70 ? 'text-scout-400' : 'text-amber-400');
+    const comp2Bar = comp2.pct === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : (comp2.pct >= 70 ? 'bg-gradient-to-r from-scout-500 to-emerald-400' : 'bg-gradient-to-r from-amber-500 to-orange-400');
+    const comp2Badge = comp2.missing > 0 
+        ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${comp2.pct >= 70 ? 'bg-scout-500/15 text-scout-400 border border-scout-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'} font-mono">%${comp2.pct} ${isEn ? 'Data' : 'Bilgi'} (${comp2.missing} ${isEn ? 'missing' : 'eksik'})</span>`
+        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono">%100 ${isEn ? 'Full Data' : 'Tam Bilgi'}</span>`;
+
+    // Legend tıklama olayları ekle
+    if (leg1) {
+        leg1.parentElement.setAttribute('onclick', `app.closeModal(); app.openPlayerModal(${p1.id})`);
+        leg1.parentElement.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
+        leg1.parentElement.title = `${p1.name} ${isEn ? 'Open Profile' : 'Profilini Aç'}`;
+    }
+    if (leg2) {
+        leg2.parentElement.setAttribute('onclick', `app.closeModal(); app.openPlayerModal(${p2.id})`);
+        leg2.parentElement.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
+        leg2.parentElement.title = `${p2.name} ${isEn ? 'Open Profile' : 'Profilini Aç'}`;
+    }
+
     const infoHtml = `
-        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 relative overflow-hidden group hover:border-blue-500/40 transition-colors shadow-lg">
+        <!-- 1. Oyuncu Kartı (Mavi) -->
+        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 relative overflow-hidden group hover:border-blue-500/50 transition-colors shadow-lg flex flex-col justify-between">
             <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-transparent pointer-events-none"></div>
             
-            <div class="flex items-center gap-4 relative z-10">
-                <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-blue-500/60 shadow-[0_0_20px_rgba(59,130,246,0.3)] group-hover:scale-105 transition-transform overflow-hidden bg-dark-950 flex items-center justify-center shrink-0">
-                    ${p1.image ? `<img src="${this.getImageUrl(p1.image)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">` : '<i data-lucide="user" class="text-slate-600 w-10 h-10"></i>'}
-                </div>
-
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 font-mono">${p1.position}</span>
-                        ${p1.potential ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-dark-950 text-slate-400 border border-dark-700">${p1.potential} Potansiyel</span>` : ''}
+            <div>
+                <div class="flex items-center gap-4 relative z-10">
+                    <!-- Tıklanabilir Oyuncu Resmi -->
+                    <div onclick="app.closeModal(); app.openPlayerModal(${p1.id})" class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-blue-500/60 shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:scale-105 hover:ring-2 hover:ring-blue-400 transition-all overflow-hidden bg-dark-950 flex items-center justify-center shrink-0 cursor-pointer group/img" title="${p1.name} ${isEn ? '- Click to view profile' : '- Profiline gitmek için tıklayın'}">
+                        ${p1.image ? `<img src="${this.getImageUrl(p1.image)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">` : '<i data-lucide="user" class="text-slate-600 w-10 h-10"></i>'}
                     </div>
-                    <h3 class="font-bold text-white text-base truncate" title="${p1.name}">${p1.name}</h3>
-                    <p class="text-xs text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
-                        <i data-lucide="shield" class="w-3.5 h-3.5 text-blue-400"></i> ${p1Team}
-                    </p>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 font-mono">${p1.position}</span>
+                            ${p1.potential ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-dark-950 text-slate-400 border border-dark-700">${p1.potential} Potansiyel</span>` : ''}
+                        </div>
+
+                        <!-- Tıklanabilir Oyuncu İsmi -->
+                        <h3 onclick="app.closeModal(); app.openPlayerModal(${p1.id})" class="font-bold text-white text-base truncate cursor-pointer hover:text-blue-400 hover:underline transition-colors flex items-center gap-1.5" title="${p1.name} ${isEn ? '- Click to view profile' : '- Profiline gitmek için tıklayın'}">
+                            <span class="truncate">${p1.name}</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
+                            <i data-lucide="shield" class="w-3.5 h-3.5 text-blue-400"></i> ${p1Team}
+                        </p>
+                    </div>
+
+                    <!-- Sağ Üst: Genel Puan & Altında Bilgi Seviyesi -->
+                    <div class="bg-dark-950 px-3.5 py-2 rounded-xl border border-blue-500/30 flex flex-col items-center justify-center shadow-inner shrink-0 min-w-[96px]">
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold leading-tight">${isEn ? 'Rating' : 'Genel Puan'}</span>
+                        <span class="text-2xl font-black text-blue-400 font-mono leading-none my-1">${p1.rating || '-'}</span>
+                        
+                        <!-- Genel Puan Altında Bilgi Seviyesi -->
+                        <div class="w-full pt-1.5 mt-0.5 border-t border-dark-800 flex flex-col items-center" title="${comp1.observed}/${comp1.total} ${isEn ? 'metrics observed' : 'metrik gözlemlendi'}">
+                            <span class="text-[8px] uppercase tracking-wider font-bold text-slate-400 leading-none">${isEn ? 'Data Level' : 'Bilgi Seviyesi'}</span>
+                            <span class="text-xs font-black font-mono ${comp1Color} leading-tight mt-0.5">%${comp1.pct}</span>
+                            <div class="w-12 h-1 bg-dark-900 rounded-full overflow-hidden border border-dark-800 mt-0.5">
+                                <div class="h-full rounded-full ${comp1Bar}" style="width: ${comp1.pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="bg-dark-950 px-4 py-2.5 rounded-xl border border-blue-500/30 flex flex-col items-center justify-center shadow-inner shrink-0">
-                    <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">${isEn ? 'Rating' : 'Genel Puan'}</span>
-                    <span class="text-2xl font-black text-blue-400 font-mono leading-tight">${p1.rating || '-'}</span>
+                <!-- Mini Quick Strip -->
+                <div class="mt-4 pt-3 border-t border-dark-800/80 grid grid-cols-4 gap-2 text-center text-xs">
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Age' : 'Yaş'}</span>
+                        <span class="font-bold text-white font-mono">${p1.age || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Height' : 'Boy'}</span>
+                        <span class="font-bold text-white font-mono">${p1.height || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Foot' : 'Ayak'}</span>
+                        <span class="font-bold text-white">${p1.foot || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Value' : 'Piyasa'}</span>
+                        <span class="font-bold text-scout-400 font-mono text-[11px] truncate block">${this.formatMarketValue ? this.formatMarketValue(p1.marketValue) : (p1.marketValue || '-')}</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Mini Quick Strip -->
-            <div class="mt-4 pt-3 border-t border-dark-800/80 grid grid-cols-4 gap-2 text-center text-xs">
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Age' : 'Yaş'}</span>
-                    <span class="font-bold text-white font-mono">${p1.age || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Height' : 'Boy'}</span>
-                    <span class="font-bold text-white font-mono">${p1.height || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Foot' : 'Ayak'}</span>
-                    <span class="font-bold text-white">${p1.foot || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Value' : 'Piyasa'}</span>
-                    <span class="font-bold text-scout-400 font-mono text-[11px] truncate block">${this.formatMarketValue ? this.formatMarketValue(p1.marketValue) : (p1.marketValue || '-')}</span>
-                </div>
-            </div>
+            <!-- Altta Profile Git Butonu (Yeşille İşaretlenen Bölüm) -->
+            <button onclick="app.closeModal(); app.openPlayerModal(${p1.id})" class="w-full mt-3 py-2 px-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 hover:text-white border border-blue-500/30 hover:border-blue-400/60 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm hover:scale-[1.01] group/pbtn" title="${p1.name} ${isEn ? 'Go to Profile' : 'Profiline Git'}">
+                <i data-lucide="user" class="w-3.5 h-3.5 text-blue-400 group-hover/pbtn:scale-110 transition-transform"></i>
+                <span>${isEn ? 'Go to Profile' : 'Profile Git'}</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 opacity-60 group-hover/pbtn:translate-x-1 transition-transform"></i>
+            </button>
         </div>
 
-        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 relative overflow-hidden group hover:border-purple-500/40 transition-colors shadow-lg">
+        <!-- 2. Oyuncu Kartı (Mor) -->
+        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 relative overflow-hidden group hover:border-purple-500/50 transition-colors shadow-lg flex flex-col justify-between">
             <div class="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-transparent pointer-events-none"></div>
             
-            <div class="flex items-center gap-4 relative z-10">
-                <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-purple-500/60 shadow-[0_0_20px_rgba(168,85,247,0.3)] group-hover:scale-105 transition-transform overflow-hidden bg-dark-950 flex items-center justify-center shrink-0">
-                    ${p2.image ? `<img src="${this.getImageUrl(p2.image)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">` : '<i data-lucide="user" class="text-slate-600 w-10 h-10"></i>'}
-                </div>
-
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30 font-mono">${p2.position}</span>
-                        ${p2.potential ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-dark-950 text-slate-400 border border-dark-700">${p2.potential} Potansiyel</span>` : ''}
+            <div>
+                <div class="flex items-center gap-4 relative z-10">
+                    <!-- Tıklanabilir Oyuncu Resmi -->
+                    <div onclick="app.closeModal(); app.openPlayerModal(${p2.id})" class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-purple-500/60 shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:scale-105 hover:ring-2 hover:ring-purple-400 transition-all overflow-hidden bg-dark-950 flex items-center justify-center shrink-0 cursor-pointer group/img" title="${p2.name} ${isEn ? '- Click to view profile' : '- Profiline gitmek için tıklayın'}">
+                        ${p2.image ? `<img src="${this.getImageUrl(p2.image)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">` : '<i data-lucide="user" class="text-slate-600 w-10 h-10"></i>'}
                     </div>
-                    <h3 class="font-bold text-white text-base truncate" title="${p2.name}">${p2.name}</h3>
-                    <p class="text-xs text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
-                        <i data-lucide="shield" class="w-3.5 h-3.5 text-purple-400"></i> ${p2Team}
-                    </p>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30 font-mono">${p2.position}</span>
+                            ${p2.potential ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-dark-950 text-slate-400 border border-dark-700">${p2.potential} Potansiyel</span>` : ''}
+                        </div>
+
+                        <!-- Tıklanabilir Oyuncu İsmi -->
+                        <h3 onclick="app.closeModal(); app.openPlayerModal(${p2.id})" class="font-bold text-white text-base truncate cursor-pointer hover:text-purple-400 hover:underline transition-colors flex items-center gap-1.5" title="${p2.name} ${isEn ? '- Click to view profile' : '- Profiline gitmek için tıklayın'}">
+                            <span class="truncate">${p2.name}</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
+                            <i data-lucide="shield" class="w-3.5 h-3.5 text-purple-400"></i> ${p2Team}
+                        </p>
+                    </div>
+
+                    <!-- Sağ Üst: Genel Puan & Altında Bilgi Seviyesi -->
+                    <div class="bg-dark-950 px-3.5 py-2 rounded-xl border border-purple-500/30 flex flex-col items-center justify-center shadow-inner shrink-0 min-w-[96px]">
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold leading-tight">${isEn ? 'Rating' : 'Genel Puan'}</span>
+                        <span class="text-2xl font-black text-purple-400 font-mono leading-none my-1">${p2.rating || '-'}</span>
+                        
+                        <!-- Genel Puan Altında Bilgi Seviyesi -->
+                        <div class="w-full pt-1.5 mt-0.5 border-t border-dark-800 flex flex-col items-center" title="${comp2.observed}/${comp2.total} ${isEn ? 'metrics observed' : 'metrik gözlemlendi'}">
+                            <span class="text-[8px] uppercase tracking-wider font-bold text-slate-500 leading-none">${isEn ? 'Data Level' : 'Bilgi Seviyesi'}</span>
+                            <span class="text-xs font-black font-mono ${comp2Color} leading-tight mt-0.5">%${comp2.pct}</span>
+                            <div class="w-12 h-1 bg-dark-900 rounded-full overflow-hidden border border-dark-800 mt-0.5">
+                                <div class="h-full rounded-full ${comp2Bar}" style="width: ${comp2.pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="bg-dark-950 px-4 py-2.5 rounded-xl border border-purple-500/30 flex flex-col items-center justify-center shadow-inner shrink-0">
-                    <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">${isEn ? 'Rating' : 'Genel Puan'}</span>
-                    <span class="text-2xl font-black text-purple-400 font-mono leading-tight">${p2.rating || '-'}</span>
+                <!-- Mini Quick Strip -->
+                <div class="mt-4 pt-3 border-t border-dark-800/80 grid grid-cols-4 gap-2 text-center text-xs">
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Age' : 'Yaş'}</span>
+                        <span class="font-bold text-white font-mono">${p2.age || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Height' : 'Boy'}</span>
+                        <span class="font-bold text-white font-mono">${p2.height || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Foot' : 'Ayak'}</span>
+                        <span class="font-bold text-white">${p2.foot || '-'}</span>
+                    </div>
+                    <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
+                        <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Value' : 'Piyasa'}</span>
+                        <span class="font-bold text-scout-400 font-mono text-[11px] truncate block">${this.formatMarketValue ? this.formatMarketValue(p2.marketValue) : (p2.marketValue || '-')}</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Mini Quick Strip -->
-            <div class="mt-4 pt-3 border-t border-dark-800/80 grid grid-cols-4 gap-2 text-center text-xs">
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Age' : 'Yaş'}</span>
-                    <span class="font-bold text-white font-mono">${p2.age || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Height' : 'Boy'}</span>
-                    <span class="font-bold text-white font-mono">${p2.height || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Foot' : 'Ayak'}</span>
-                    <span class="font-bold text-white">${p2.foot || '-'}</span>
-                </div>
-                <div class="bg-dark-950/60 p-1.5 rounded-lg border border-dark-800/60">
-                    <span class="text-[9px] text-slate-500 block uppercase font-bold">${isEn ? 'Value' : 'Piyasa'}</span>
-                    <span class="font-bold text-scout-400 font-mono text-[11px] truncate block">${this.formatMarketValue ? this.formatMarketValue(p2.marketValue) : (p2.marketValue || '-')}</span>
-                </div>
-            </div>
+            <!-- Altta Profile Git Butonu (Yeşille İşaretlenen Bölüm) -->
+            <button onclick="app.closeModal(); app.openPlayerModal(${p2.id})" class="w-full mt-3 py-2 px-3 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 hover:text-white border border-purple-500/30 hover:border-purple-400/60 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm hover:scale-[1.01] group/pbtn" title="${p2.name} ${isEn ? 'Go to Profile' : 'Profiline Git'}">
+                <i data-lucide="user" class="w-3.5 h-3.5 text-purple-400 group-hover/pbtn:scale-110 transition-transform"></i>
+                <span>${isEn ? 'Go to Profile' : 'Profile Git'}</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 opacity-60 group-hover/pbtn:translate-x-1 transition-transform"></i>
+            </button>
         </div>
     `;
     
