@@ -1092,6 +1092,9 @@ class ScoutApp {
     }
 
     closeModal() { 
+        if (typeof this.cleanupComparisonCharts === 'function') {
+            this.cleanupComparisonCharts();
+        }
         const tip = document.getElementById('similar-breakdown-tooltip');
         if (tip) tip.classList.add('hidden');
         document.getElementById('modal-overlay').classList.add('hidden'); 
