@@ -40,24 +40,31 @@ ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
                 };
 
                 const renderRegion = (regionKey) => {
-                    let regionCountries = regionKey === 'Favoriler'
-                        ? this.state.data.countries.filter(c => c.isFavorite)
-                        : this.state.data.countries.filter(c => c.region === regionKey);
+                    let regionCountries;
+                    if (regionKey === 'Favoriler') {
+                        regionCountries = this.state.data.countries.filter(c => c.isFavorite);
+                    } else if (regionKey === 'En Son') {
+                        regionCountries = this.state.lastModifiedCountryId
+                            ? this.state.data.countries.filter(c => c.id == this.state.lastModifiedCountryId)
+                            : [];
+                    } else {
+                        regionCountries = this.state.data.countries.filter(c => c.region === regionKey);
+                    }
                     
-                    if (regionCountries.length === 0) return '';
+                    if (regionCountries.length === 0 && regionKey !== 'En Son') return '';
                     
                     regionCountries = regionCountries.sort(sortFn);
 
-                const regionIcon = regionKey === 'Favoriler' ? 'star' : 'map-pin';
-                const regionColor = regionKey === 'Favoriler' ? 'text-yellow-400' : 'text-scout-400';
+                const regionIcon = regionKey === 'Favoriler' ? 'star' : (regionKey === 'En Son' ? 'clock' : 'map-pin');
+                const regionColor = regionKey === 'Favoriler' ? 'text-yellow-400' : (regionKey === 'En Son' ? 'text-blue-400' : 'text-scout-400');
 
                 const displayRegionMap = {
-                    'Favoriler': t('region_favorites'), 'Avrupa': t('region_europe'), 'Afrika': t('region_africa'),
+                    'Favoriler': t('region_favorites'), 'En Son': t('region_recent'), 'Avrupa': t('region_europe'), 'Afrika': t('region_africa'),
                     'Amerika': t('region_americas'), 'Asya': t('region_asia'), 'Okyanusya': t('region_oceania'), 'Diğer': t('region_other')
                 };
                 const displayRegion = displayRegionMap[regionKey] || regionKey;
 
-                const isExpanded = regionKey === 'Favoriler';
+                const isExpanded = regionKey === 'Favoriler' || (regionKey === 'En Son' && regionCountries.length > 0);
 
                 return `
                     <div class="mb-6 bg-dark-950/30 p-5 rounded-2xl border border-dark-800 transition-all">
@@ -87,11 +94,14 @@ ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
                             <i data-lucide="chevron-up" class="chevron-icon w-5 h-5 text-slate-500 group-hover:text-white transition-transform duration-300 ease-in-out ${isExpanded ? '' : 'rotate-180'}"></i>
                         </div>
                         <div class="transition-all duration-200 ease-out transform origin-top ${isExpanded ? 'opacity-100 translate-y-0' : 'hidden opacity-0 -translate-y-4'}">
-                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">
+                            ${regionKey === 'En Son' && regionCountries.length === 0
+                                ? `<div class="pt-4 text-xs text-slate-500 italic">${t('region_recent_empty')}</div>`
+                                : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">
                                     ${regionCountries.map(country => {
                     const leagues = this.state.data.leagues.filter(l => l.countryId === country.id);
+                    const countryCardId = regionKey === 'En Son' ? `db-recent-country-${country.id}` : `db-country-${country.id}`;
                     return `
-                                    <div id="db-country-${country.id}" class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden hover-trigger relative">
+                                    <div id="${countryCardId}" class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden hover-trigger relative">
                                         <div class="bg-dark-950/50 p-4 border-b border-dark-800 flex items-center justify-between group">
                                             <div class="flex items-center gap-3">
                                                 <!-- Ülke Bayrağı -->
@@ -254,7 +264,7 @@ ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
                                     </div>
                                 `;
                 }).join('')}
-                            </div>
+                            </div>`}
                         </div>
                     </div>
                 `;
@@ -271,7 +281,7 @@ ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
                     </div>
                 `;
 
-                return renderRegion('Favoriler') + searchBarHtml + ['Avrupa', 'Afrika', 'Amerika', 'Asya', 'Okyanusya', 'Diğer'].map(renderRegion).join('');
+                return renderRegion('Favoriler') + renderRegion('En Son') + searchBarHtml + ['Avrupa', 'Afrika', 'Amerika', 'Asya', 'Okyanusya', 'Diğer'].map(renderRegion).join('');
             })()}
         </div>
     `;
@@ -492,11 +502,31 @@ ScoutApp.prototype.openEditTeamModal = function (id) {
 
 // --- KAYDETME VE GÜNCELLEME MANTIĞI ---
 
+ScoutApp.prototype.resolveCountryIdForLeague = function (leagueId) {
+    const l = (this.state.data.leagues || []).find(x => x.id == leagueId);
+    return l ? l.countryId : null;
+};
+
+ScoutApp.prototype.resolveCountryIdForTeam = function (team) {
+    if (!team) return null;
+    if (team.countryId) return team.countryId;
+    if (team.leagueId) return this.resolveCountryIdForLeague(team.leagueId);
+    return null;
+};
+
+ScoutApp.prototype.setLastModifiedCountry = function (countryId) {
+    if (countryId) {
+        this.state.lastModifiedCountryId = countryId;
+    }
+};
+
 ScoutApp.prototype.saveCountry = function () {
     const n = document.getElementById('modal-country-name').value;
     const f = document.getElementById('modal-country-flag').value;
     if (!n) return alert("Ad girin.");
-    this.state.data.countries.push({ id: Date.now(), name: n, flag: f });
+    const newId = Date.now();
+    this.state.data.countries.push({ id: newId, name: n, flag: f });
+    this.setLastModifiedCountry(newId);
     this.saveData();
     this.closeModal();
     this.renderDatabase(document.getElementById('content-area'));
@@ -508,6 +538,7 @@ ScoutApp.prototype.saveLeague = function () {
     const l = document.getElementById('modal-league-logo').value;
     if (!n) return alert("Ad girin.");
     this.state.data.leagues.push({ id: Date.now(), countryId: this.state.tempData.countryId, name: n, logo: l });
+    this.setLastModifiedCountry(this.state.tempData.countryId);
     this.saveData();
     this.closeModal();
     this.renderDatabase(document.getElementById('content-area'));
@@ -579,6 +610,7 @@ ScoutApp.prototype.saveTeam = async function () {
         }
     }
 
+    this.setLastModifiedCountry(this.resolveCountryIdForLeague(this.state.tempData.leagueId) || this.state.tempData.teamModalCountryId);
     this.saveData();
     this.closeModal();
 
@@ -611,6 +643,7 @@ ScoutApp.prototype.saveNationalTeam = function () {
         type: 'national'
     });
 
+    this.setLastModifiedCountry(this.state.tempData.countryIdForNational);
     this.saveData();
     this.closeModal();
 
@@ -712,6 +745,7 @@ ScoutApp.prototype.saveYouthTeamsFromClub = function () {
         }
     });
 
+    this.setLastModifiedCountry(countryId);
     this.saveData();
     this.closeModal();
     if (this.state.activePage === 'watchlist') this.renderWatchlist(document.getElementById('content-area'));
@@ -739,6 +773,7 @@ ScoutApp.prototype.saveYouthTeam = function () {
         type: 'youth'
     });
 
+    this.setLastModifiedCountry(this.state.tempData.countryIdForYouth);
     this.saveData();
     this.closeModal();
 
@@ -754,6 +789,7 @@ ScoutApp.prototype.updateCountry = function (id) {
     if (c) {
         c.name = document.getElementById('edit-country-name').value;
         c.flag = document.getElementById('edit-country-flag').value;
+        this.setLastModifiedCountry(c.id);
         this.saveData();
         this.closeModal();
         this.renderDatabase(document.getElementById('content-area'));
@@ -766,6 +802,7 @@ ScoutApp.prototype.updateLeague = function (id) {
     if (l) {
         l.name = document.getElementById('edit-league-name').value;
         l.logo = document.getElementById('edit-league-logo').value;
+        this.setLastModifiedCountry(l.countryId);
         this.saveData();
         this.closeModal();
         this.renderDatabase(document.getElementById('content-area'));
@@ -789,6 +826,7 @@ ScoutApp.prototype.updateTeam = async function (id) {
         t.logo = document.getElementById('edit-team-logo').value;
         t.tmUrl = document.getElementById('edit-team-tm').value;
         t.sofaUrl = document.getElementById('edit-team-sofa').value;
+        this.setLastModifiedCountry(this.resolveCountryIdForTeam(t));
         this.saveData();
         this.closeModal();
         this.renderDatabase(document.getElementById('content-area'));
@@ -804,6 +842,9 @@ ScoutApp.prototype.deleteCountry = function (id) {
         const leaguesToDelete = this.state.data.leagues.filter(l => l.countryId === id).map(l => l.id);
         this.state.data.leagues = this.state.data.leagues.filter(l => l.countryId !== id);
         this.state.data.teams = this.state.data.teams.filter(t => !leaguesToDelete.includes(t.leagueId));
+        if (this.state.lastModifiedCountryId == id) {
+            this.state.lastModifiedCountryId = null;
+        }
 
         this.saveData();
         this.renderDatabase(document.getElementById('content-area'));
@@ -813,8 +854,12 @@ ScoutApp.prototype.deleteCountry = function (id) {
 
 ScoutApp.prototype.deleteLeague = function (id) {
     this.confirmAction("Bu ligi ve takımlarını silmek istediğinize emin misiniz?", () => {
+        const deletedLeague = this.state.data.leagues.find(l => l.id === id);
         this.state.data.leagues = this.state.data.leagues.filter(x => x.id !== id);
         this.state.data.teams = this.state.data.teams.filter(t => t.leagueId !== id);
+        if (deletedLeague) {
+            this.setLastModifiedCountry(deletedLeague.countryId);
+        }
 
         this.saveData();
         this.renderDatabase(document.getElementById('content-area'));
@@ -824,7 +869,11 @@ ScoutApp.prototype.deleteLeague = function (id) {
 
 ScoutApp.prototype.deleteTeam = function (id) {
     this.confirmAction("Bu takımı silmek istediğinize emin misiniz?", () => {
+        const deletedTeam = this.state.data.teams.find(t => t.id === id);
         this.state.data.teams = this.state.data.teams.filter(x => x.id !== id);
+        if (deletedTeam) {
+            this.setLastModifiedCountry(this.resolveCountryIdForTeam(deletedTeam));
+        }
         this.saveData();
         this.renderDatabase(document.getElementById('content-area'));
         this.notify("Takım silindi.");
@@ -927,6 +976,7 @@ ScoutApp.prototype.handleLeagueDrop = function(e, targetLeagueId) {
         if (masterL) masterL.sortOrder = index;
     });
 
+    this.setLastModifiedCountry(draggedLeague.countryId);
     this.saveData();
     
     // Instead of re-rendering the whole page and causing a flash, we just move the DOM element natively

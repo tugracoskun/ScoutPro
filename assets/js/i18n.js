@@ -105,6 +105,8 @@ const translations = {
 
         // --- Regions / Continents ---
         region_favorites: "Favoriler",
+        region_recent: "En Son",
+        region_recent_empty: "Bu oturumda henüz düzenleme, ekleme veya silme yapılan bir ülke yok.",
         region_europe: "Avrupa",
         region_africa: "Afrika",
         region_americas: "Amerika",
@@ -413,6 +415,8 @@ const translations = {
 
         // --- Regions / Continents ---
         region_favorites: "Favorites",
+        region_recent: "Recent",
+        region_recent_empty: "No country has been edited, added, or deleted in this session yet.",
         region_europe: "Europe",
         region_africa: "Africa",
         region_americas: "Americas",
