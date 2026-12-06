@@ -493,8 +493,56 @@ ScoutApp.prototype.openActivityHistoryModal = function() {
     lucide.createIcons();
 };
 
-ScoutApp.prototype.generateActivityGraphHTML = function() {
-    const year = new Date().getFullYear();
+ScoutApp.prototype.getAvailableActivityYears = function() {
+    const yearsSet = new Set();
+    yearsSet.add(new Date().getFullYear());
+    yearsSet.add(2027);
+    yearsSet.add(new Date().getFullYear() + 1);
+
+    const getYearFromItem = (item) => {
+        if (!item) return null;
+        if (item.dateAdded && typeof item.dateAdded === 'string') {
+            if (item.dateAdded.includes('.')) {
+                const parts = item.dateAdded.split('.');
+                if (parts.length === 3) {
+                    const y = parseInt(parts[2], 10);
+                    if (!isNaN(y)) return y;
+                }
+            }
+            const d = new Date(item.dateAdded);
+            if (!isNaN(d.getTime())) return d.getFullYear();
+        }
+        if (item.id && Number(item.id) > 1000000000000) {
+            const d = new Date(Number(item.id));
+            if (!isNaN(d.getTime())) return d.getFullYear();
+        }
+        return null;
+    };
+
+    (this.state.data.matches || []).forEach(m => {
+        if (m.watchedStatusDate) {
+            const d = new Date(m.watchedStatusDate);
+            if (!isNaN(d.getTime())) yearsSet.add(d.getFullYear());
+        }
+        if (m.id && Number(m.id) > 1000000000000) {
+            const d = new Date(Number(m.id));
+            if (!isNaN(d.getTime())) yearsSet.add(d.getFullYear());
+        }
+    });
+    (this.state.data.players || []).forEach(p => {
+        const y = getYearFromItem(p);
+        if (y) yearsSet.add(y);
+    });
+    (this.state.data.watchlist || []).forEach(w => {
+        const y = getYearFromItem(w);
+        if (y) yearsSet.add(y);
+    });
+    return Array.from(yearsSet).sort((a, b) => b - a);
+};
+
+ScoutApp.prototype.generateActivityGraphHTML = function(skipFadeIn = false) {
+    const year = this.state.annualActivityYear || new Date().getFullYear();
+    const availableYears = this.getAvailableActivityYears();
     const activityMap = {};
     const ensureMap = (key) => {
         if (!activityMap[key]) activityMap[key] = { total: 0, matchesWatched: 0, matchesPlanned: 0, players: 0, watchlist: 0 };
@@ -610,10 +658,27 @@ ScoutApp.prototype.generateActivityGraphHTML = function() {
     });
 
     return `
-        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 shadow-lg fade-in overflow-hidden relative group transition-all flex flex-col w-full">
-            <h3 class="text-xs font-bold text-white uppercase tracking-widest mb-3 flex items-center gap-2 shrink-0">
-                <i data-lucide="git-commit" class="w-4 h-4 text-scout-500"></i> ${isEn ? 'Activity History' : 'Yıllık Aktivite Geçmişi'} (${year})
-            </h3>
+        <div class="bg-dark-900 border border-dark-800 rounded-2xl p-5 shadow-lg ${skipFadeIn ? '' : 'fade-in'} relative group transition-all flex flex-col w-full">
+            <div class="flex justify-between items-center mb-3 shrink-0 relative z-20">
+                <h3 class="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="git-commit" class="w-4 h-4 text-scout-500"></i> ${isEn ? 'Activity History' : 'Yıllık Aktivite Geçmişi'} (${year})
+                </h3>
+                <div class="relative z-30" id="annual-year-dropdown-wrap">
+                    <button type="button" onclick="app.toggleAnnualYearDropdown(event)" class="text-xs font-bold text-slate-300 hover:text-white bg-dark-950/90 hover:bg-dark-900 border border-dark-700/80 hover:border-scout-500/50 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-sm transition-all cursor-pointer group">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-scout-400 group-hover:scale-110 transition-transform"></i>
+                        <span id="selected-annual-year-label">${year}</span>
+                        <i data-lucide="chevron-down" id="annual-year-chevron" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-transform duration-200"></i>
+                    </button>
+                    <div id="annual-year-dropdown-menu" class="hidden absolute right-0 top-full mt-1.5 w-32 bg-dark-950/98 backdrop-blur-xl border border-dark-700/80 rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1">
+                        ${availableYears.map(y => `
+                            <div onclick="app.selectAnnualActivityYear(${y})" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center justify-between ${y === year ? 'bg-scout-600/20 text-scout-400 font-bold border border-scout-500/30' : 'text-slate-300 hover:bg-dark-800/80 hover:text-white'}">
+                                <span>${y}</span>
+                                ${y === year ? '<i data-lucide="check" class="w-3.5 h-3.5 text-scout-400"></i>' : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
             
             <div class="flex flex-col w-full flex-1">
                 <div class="flex w-full mb-1">
@@ -692,46 +757,7 @@ ScoutApp.prototype.renderStatistics = function(c) {
     const topTeams = sortedTeams.slice(0, 3);
     const topTeam = topTeams.length > 0 ? topTeams[0].team : null;
 
-    const yearsSet = new Set();
-    yearsSet.add(new Date().getFullYear());
-    yearsSet.add(2027);
-    yearsSet.add(new Date().getFullYear() + 1);
-
-    const getYearFromItem = (item) => {
-        if (!item) return null;
-        if (item.dateAdded && typeof item.dateAdded === 'string') {
-            if (item.dateAdded.includes('.')) {
-                const parts = item.dateAdded.split('.');
-                if (parts.length === 3) {
-                    const y = parseInt(parts[2], 10);
-                    if (!isNaN(y)) return y;
-                }
-            }
-            const d = new Date(item.dateAdded);
-            if (!isNaN(d.getTime())) return d.getFullYear();
-        }
-        if (item.id && Number(item.id) > 1000000000000) {
-            const d = new Date(Number(item.id));
-            if (!isNaN(d.getTime())) return d.getFullYear();
-        }
-        return null;
-    };
-
-    (this.state.data.matches || []).forEach(m => {
-        if (m.watchedStatusDate) {
-            const d = new Date(m.watchedStatusDate);
-            if (!isNaN(d.getTime())) yearsSet.add(d.getFullYear());
-        }
-    });
-    (this.state.data.players || []).forEach(p => {
-        const y = getYearFromItem(p);
-        if (y) yearsSet.add(y);
-    });
-    (this.state.data.watchlist || []).forEach(w => {
-        const y = getYearFromItem(w);
-        if (y) yearsSet.add(y);
-    });
-    const availableYears = Array.from(yearsSet).sort((a, b) => b - a);
+    const availableYears = this.getAvailableActivityYears();
     const selectedScoutYear = this.state.scoutActivityYear || new Date().getFullYear();
 
     const activeTeamCount = sortedTeams.length;
@@ -1148,7 +1174,9 @@ ScoutApp.prototype.renderStatistics = function(c) {
                 </div>
             </div>
 
-            ${this.generateActivityGraphHTML()}
+            <div id="activity-history-wrapper">
+                ${this.generateActivityGraphHTML()}
+            </div>
         </div>
     `;
     
@@ -1969,17 +1997,17 @@ ScoutApp.prototype.changeScoutActivityYear = function(year) {
     }
 };
 
-ScoutApp.prototype.toggleScoutYearDropdown = function(e) {
+ScoutApp.prototype._toggleYearDropdownMenu = function(menuId, chevronId, wrapSelector, e) {
     if (e) e.stopPropagation();
-    const menu = document.getElementById('scout-year-dropdown-menu');
-    const chevron = document.getElementById('scout-year-chevron');
+    const menu = document.getElementById(menuId);
+    const chevron = document.getElementById(chevronId);
     if (!menu) return;
     const isHidden = menu.classList.contains('hidden');
     if (isHidden) {
         menu.classList.remove('hidden');
         if (chevron) chevron.classList.add('rotate-180');
         const closeHandler = (ev) => {
-            if (!ev.target.closest('#scout-year-dropdown-wrap')) {
+            if (!ev.target.closest(wrapSelector)) {
                 menu.classList.add('hidden');
                 if (chevron) chevron.classList.remove('rotate-180');
                 document.removeEventListener('click', closeHandler);
@@ -1995,6 +2023,10 @@ ScoutApp.prototype.toggleScoutYearDropdown = function(e) {
     }
 };
 
+ScoutApp.prototype.toggleScoutYearDropdown = function(e) {
+    this._toggleYearDropdownMenu('scout-year-dropdown-menu', 'scout-year-chevron', '#scout-year-dropdown-wrap', e);
+};
+
 ScoutApp.prototype.selectScoutActivityYear = function(year) {
     const label = document.getElementById('selected-scout-year-label');
     if (label) label.innerText = year;
@@ -2003,4 +2035,19 @@ ScoutApp.prototype.selectScoutActivityYear = function(year) {
     const chevron = document.getElementById('scout-year-chevron');
     if (chevron) chevron.classList.remove('rotate-180');
     this.changeScoutActivityYear(year);
+};
+
+ScoutApp.prototype.toggleAnnualYearDropdown = function(e) {
+    this._toggleYearDropdownMenu('annual-year-dropdown-menu', 'annual-year-chevron', '#annual-year-dropdown-wrap', e);
+};
+
+ScoutApp.prototype.selectAnnualActivityYear = function(year) {
+    this.state.annualActivityYear = parseInt(year, 10);
+    const wrapper = document.getElementById('activity-history-wrapper');
+    if (wrapper) {
+        wrapper.innerHTML = this.generateActivityGraphHTML(true);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    }
 };
