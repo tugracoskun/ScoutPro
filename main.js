@@ -233,6 +233,27 @@ ipcMain.handle('export-pdf', async (event, { defaultPath, base64Data }) => {
     return { success: false, cancelled: true };
 });
 
+// 4.1.2 ICS TAKVİM DIŞA AKTARMA (Export ICS)
+ipcMain.handle('export-ics', async (event, { defaultPath, content }) => {
+    const { filePath } = await dialog.showSaveDialog({
+        title: 'Takvim Dosyasını Kaydet (.ics)',
+        defaultPath: defaultPath || 'ScoutPro_Mac_Takvimi.ics',
+        filters: [
+            { name: 'iCalendar Dosyası (*.ics)', extensions: ['ics'] }
+        ]
+    });
+
+    if (filePath) {
+        try {
+            fs.writeFileSync(filePath, content, 'utf8');
+            return { success: true, filePath };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+    return { success: false, cancelled: true };
+});
+
 // 4.2 EXCEL İÇE AKTARMA DOSYA SEÇİMİ (Import Excel)
 ipcMain.handle('import-excel-file', async () => {
     const { filePaths } = await dialog.showOpenDialog({

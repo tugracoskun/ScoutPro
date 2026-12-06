@@ -36,11 +36,15 @@ ScoutApp.prototype.renderMatches = function(c) {
     const allTargetPlayers = this.getMatchTargetOptions(true);
 
     const headerHtml = `
-        <div class="flex justify-between items-center mb-6 max-w-6xl mx-auto mt-4 px-4">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-6 max-w-6xl mx-auto mt-4 px-4">
             <h2 class="text-3xl font-black text-white flex items-center gap-3">
                 <i data-lucide="tv-2" class="w-8 h-8 text-scout-500"></i> ${t('menu_matches')}
             </h2>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+                <button onclick="app.openGoogleCalendarExportModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-dark-900 border border-dark-800 hover:border-blue-500/50 text-blue-400 hover:bg-blue-500/10 transition-all flex items-center gap-2 shadow-lg" title="${t('export_google_calendar_title')}">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 text-blue-400"></i>
+                    <span>${t('export_google_calendar')}</span>
+                </button>
                 <button onclick="app.exportToExcel('matches')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-dark-900 border border-dark-800 hover:border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 transition-all flex items-center gap-2 shadow-lg" title="Maç Takvimini Excel (.xlsx) Olarak İndir">
                     <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
                     <span>Excel'e Aktar</span>
@@ -786,4 +790,228 @@ ScoutApp.prototype.markMatchSkipped = function(id) {
             this.notify("Maç 'İzlemedim' olarak işaretlendi.");
         }
     }, "Eminim");
+};
+
+// --- GOOGLE TAKVİM TOPLU AKTARIM (.ICS) ---
+
+ScoutApp.prototype.getExportableCalendarMatches = function(scope = 'active') {
+    const matches = this.state.data.matches || [];
+    return matches.filter(m => {
+        if (!m.date || isNaN(new Date(m.date).getTime())) return false;
+        if (scope === 'active') {
+            return m.watchedStatus !== 'watched' && m.watchedStatus !== 'skipped';
+        }
+        return true;
+    }).sort((a, b) => new Date(a.date) - new Date(b.date));
+};
+
+ScoutApp.prototype.generateMatchesICS = function(matches) {
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const formatICSDateUTC = (dateObj) => (
+        `${dateObj.getUTCFullYear()}${pad2(dateObj.getUTCMonth() + 1)}${pad2(dateObj.getUTCDate())}T${pad2(dateObj.getUTCHours())}${pad2(dateObj.getUTCMinutes())}${pad2(dateObj.getUTCSeconds())}Z`
+    );
+    const escapeICS = (val) => String(val || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+
+    const foldICSLine = (line) => {
+        const encoder = new TextEncoder();
+        if (encoder.encode(line).length <= 75) return line;
+        const chunks = [];
+        let current = '';
+        let currentBytes = 0;
+        let limit = 75;
+        for (const ch of line) {
+            const chBytes = encoder.encode(ch).length;
+            if (currentBytes + chBytes > limit && current.length > 0) {
+                chunks.push(current);
+                current = ' ' + ch;
+                currentBytes = 1 + chBytes;
+                limit = 74;
+            } else {
+                current += ch;
+                currentBytes += chBytes;
+            }
+        }
+        if (current) chunks.push(current);
+        return chunks.join('\r\n');
+    };
+
+    const nowStamp = formatICSDateUTC(new Date());
+    const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//ScoutPro//Match Schedule//TR',
+        'CALSCALE:GREGORIAN'
+    ];
+
+    const playersList = this.state.data.players || [];
+    const watchlistList = this.state.data.watchlist || [];
+
+    matches.forEach((m, idx) => {
+        const start = new Date(m.date);
+        if (isNaN(start.getTime())) return;
+        const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+
+        const homeName = this.getTeamName(m.homeId) || '?';
+        const awayName = this.getTeamName(m.awayId) || '?';
+        const summary = m.league ? `${homeName} vs ${awayName} (${m.league})` : `${homeName} vs ${awayName}`;
+
+        let targetInfo = '';
+        let p = playersList.find(pl => pl.id == m.targetPlayerId);
+        let isWatchlist = false;
+        if (!p) {
+            p = watchlistList.find(wl => wl.id == m.targetPlayerId);
+            if (p) isWatchlist = true;
+        }
+        if (p) {
+            targetInfo = `${t('target_player')}: ${p.name} (${isWatchlist ? t('candidate') : t('reported')})`;
+        } else {
+            targetInfo = `${t('target_player')}: ${this.getGeneralTrackingLabel(m.targetPlayerId)}`;
+        }
+
+        const descParts = [];
+        if (m.league) descParts.push(`${t('league_tournament')}: ${m.league}`);
+        descParts.push(targetInfo);
+        if (m.sofaUrl && m.sofaUrl !== '#') descParts.push(`${t('match_link')}: ${m.sofaUrl}`);
+        if (m.isStadium) {
+            descParts.push(`${t('watch_live_stadium')}: ${m.stadiumName || 'Stadyum'}`);
+            if (m.stadiumLink) descParts.push(`${t('maps_link')}: ${m.stadiumLink}`);
+        }
+
+        const safeUidId = String(m.id || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '');
+
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:scoutpro-match-${safeUidId}-${idx}@scoutpro.app`);
+        lines.push(`DTSTAMP:${nowStamp}`);
+        lines.push(`DTSTART:${formatICSDateUTC(start)}`);
+        lines.push(`DTEND:${formatICSDateUTC(end)}`);
+        lines.push(`SUMMARY:${escapeICS(summary)}`);
+        if (m.isStadium && m.stadiumName) {
+            lines.push(`LOCATION:${escapeICS(m.stadiumName)}`);
+        }
+        lines.push(`DESCRIPTION:${escapeICS(descParts.join('\n'))}`);
+        lines.push('STATUS:CONFIRMED');
+        lines.push('END:VEVENT');
+    });
+
+    lines.push('END:VCALENDAR');
+    return lines.map(foldICSLine).join('\r\n') + '\r\n';
+};
+
+ScoutApp.prototype.openGoogleCalendarExportModal = function() {
+    const activeMatches = this.getExportableCalendarMatches('active');
+    const allDatedMatches = this.getExportableCalendarMatches('all');
+
+    if (allDatedMatches.length === 0) {
+        return alert(t('gcal_no_matches'));
+    }
+
+    const defaultScope = activeMatches.length > 0 ? 'active' : 'all';
+
+    this.showModal(`
+        <div class="p-8 max-w-lg w-full">
+            <div class="flex justify-between items-center mb-5 border-b border-dark-800 pb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="text-blue-400 w-6 h-6"></i> ${t('gcal_modal_title')}
+                </h3>
+                <button onclick="app.closeModal()" class="text-slate-400 hover:text-white transition-colors"><i data-lucide="x"></i></button>
+            </div>
+
+            <p class="text-sm text-slate-400 mb-5">${t('gcal_modal_desc')}</p>
+
+            <div class="space-y-3 mb-5">
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-dark-950 border border-dark-800 hover:border-blue-500/40 cursor-pointer transition-all">
+                    <div class="flex items-center gap-3">
+                        <input type="radio" name="gcal-scope" value="active" class="accent-blue-500 w-4 h-4" ${defaultScope === 'active' ? 'checked' : ''} ${activeMatches.length === 0 ? 'disabled' : ''}>
+                        <span class="text-sm font-bold ${activeMatches.length === 0 ? 'text-slate-600' : 'text-white'}">${t('gcal_scope_active')}</span>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">${activeMatches.length}</span>
+                </label>
+
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-dark-950 border border-dark-800 hover:border-blue-500/40 cursor-pointer transition-all">
+                    <div class="flex items-center gap-3">
+                        <input type="radio" name="gcal-scope" value="all" class="accent-blue-500 w-4 h-4" ${defaultScope === 'all' ? 'checked' : ''}>
+                        <span class="text-sm font-bold text-white">${t('gcal_scope_all')}</span>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-dark-800 text-slate-300 border border-dark-700">${allDatedMatches.length}</span>
+                </label>
+            </div>
+
+            <div class="bg-dark-950/70 border border-dark-800 rounded-xl p-4 mb-6 space-y-2 text-xs text-slate-400">
+                <p>${t('gcal_step_1')}</p>
+                <p>${t('gcal_step_2')}</p>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="app.exportMatchesToGoogleCalendar(true)" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i> ${t('gcal_btn_export_open')}
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="app.exportMatchesToGoogleCalendar(false)" class="bg-dark-800 hover:bg-dark-700 text-slate-200 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border border-dark-700">
+                        <i data-lucide="download" class="w-4 h-4"></i> ${t('gcal_btn_export_only')}
+                    </button>
+                    <button onclick="app.openExternal('https://calendar.google.com/calendar/r/settings/export')" class="bg-dark-800 hover:bg-dark-700 text-slate-200 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border border-dark-700">
+                        <i data-lucide="external-link" class="w-4 h-4"></i> ${t('gcal_btn_open_only')}
+                    </button>
+                </div>
+            </div>
+        </div>
+    `);
+    lucide.createIcons();
+};
+
+ScoutApp.prototype.exportMatchesToGoogleCalendar = async function(openCalendarAfter = true) {
+    const scopeEl = document.querySelector('input[name="gcal-scope"]:checked');
+    const scope = scopeEl ? scopeEl.value : 'active';
+    const matches = this.getExportableCalendarMatches(scope);
+
+    if (matches.length === 0) {
+        return alert(t('gcal_no_matches'));
+    }
+
+    const icsContent = this.generateMatchesICS(matches);
+    const curDateStr = new Date().toISOString().slice(0, 10);
+    const defaultFileName = `ScoutPro_Mac_Takvimi_${curDateStr}.ics`;
+
+    try {
+        let savedViaElectron = false;
+        if (window.electronAPI && typeof window.electronAPI.exportICS === 'function') {
+            try {
+                const res = await window.electronAPI.exportICS({
+                    defaultPath: defaultFileName,
+                    content: icsContent
+                });
+                if (res && res.cancelled) return;
+                if (res && res.success) {
+                    savedViaElectron = true;
+                }
+            } catch (ipcErr) {
+                console.warn('Electron exportICS çağrısı atlandı, tarayıcı indirme yedeğine geçiliyor:', ipcErr);
+            }
+        }
+
+        if (!savedViaElectron) {
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = defaultFileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        this.notify(t('gcal_exported_success'));
+        if (openCalendarAfter) {
+            this.closeModal();
+            this.openExternal('https://calendar.google.com/calendar/r/settings/export');
+        }
+    } catch (err) {
+        console.error('ICS export hatası:', err);
+        alert('Takvim dosyası oluşturulurken hata oluştu: ' + err.message);
+    }
 };
