@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     exportBackup: (data) => ipcRenderer.invoke('export-backup', data),
     importBackup: () => ipcRenderer.invoke('import-backup'),
     exportExcel: (payload) => ipcRenderer.invoke('export-excel', payload),
+    exportPDF: (payload) => ipcRenderer.invoke('export-pdf', payload),
     importExcelFile: () => ipcRenderer.invoke('import-excel-file'),
     openExternal: (url) => ipcRenderer.invoke('open-external', url),
 

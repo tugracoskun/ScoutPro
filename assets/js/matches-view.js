@@ -1,5 +1,24 @@
 // --- MAÇ İZLEME LİSTESİ MODÜLÜ ---
 
+ScoutApp.prototype.getMatchTargetOptions = function(includeTypeLabel = true) {
+    const reportedPlayers = this.state.data.players.map(p => ({
+        val: p.id,
+        txt: includeTypeLabel ? `★ ${p.name} (${t('reported')})` : `★ ${p.name}`
+    }));
+    const watchlistPlayers = this.state.data.watchlist.map(w => ({
+        val: w.id,
+        txt: includeTypeLabel ? `○ ${w.name} (${t('candidate')})` : `○ ${w.name}`
+    }));
+    return [
+        { val: '', txt: `- ${t('general_tracking')} -` },
+        { val: 'general_both', txt: `- ${t('general_tracking_both')} -` },
+        { val: 'general_home', txt: `- ${t('general_tracking_home')} -` },
+        { val: 'general_away', txt: `- ${t('general_tracking_away')} -` },
+        ...reportedPlayers,
+        ...watchlistPlayers
+    ];
+};
+
 ScoutApp.prototype.renderMatches = function(c) {
     this.state.matchesViewMode = this.state.matchesViewMode || 'list';
     
@@ -14,9 +33,7 @@ ScoutApp.prototype.renderMatches = function(c) {
     const allLeagues = this.state.data.leagues.map(l => ({val: l.name, txt: l.name, icon: l.logo}));
     const allTeams = this.state.data.teams.map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
 
-    const reportedPlayers = this.state.data.players.map(p => ({val: p.id, txt: `★ ${p.name} (${t('reported')})`}));
-    const watchlistPlayers = this.state.data.watchlist.map(w => ({val: w.id, txt: `○ ${w.name} (${t('candidate')})`}));
-    const allTargetPlayers = [{val:'', txt:`- ${t('general_tracking')} -`}, ...reportedPlayers, ...watchlistPlayers];
+    const allTargetPlayers = this.getMatchTargetOptions(true);
 
     const headerHtml = `
         <div class="flex justify-between items-center mb-6 max-w-6xl mx-auto mt-4 px-4">
@@ -423,7 +440,7 @@ ScoutApp.prototype.generateMatchCardHTML = function(m, isCompact = false) {
                         <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600 ml-auto group-hover:text-scout-400 transition-colors"></i>
                     ` : `
                         <div class="w-7 h-7 rounded-full bg-dark-900 border border-dark-800 flex items-center justify-center"><i data-lucide="eye" class="w-3.5 h-3.5 text-slate-600"></i></div>
-                        <span class="text-xs font-medium text-slate-500 italic w-full">${t('general_tracking')}</span>
+                        <span class="text-xs font-medium text-slate-500 italic w-full">${this.getGeneralTrackingLabel(m.targetPlayerId)}</span>
                     `}
                     ${m.sofaUrl ? `<button onclick="app.openExternal('${m.sofaUrl}'); event.stopPropagation();" class="text-blue-400 hover:text-blue-300 transition-colors text-xs flex items-center gap-1 bg-dark-950 px-2 py-1 rounded-md border border-dark-800"><i data-lucide="external-link" class="w-3 h-3"></i> ${t('match_link')}</button>` : ''}
                 </div>
@@ -481,7 +498,7 @@ ScoutApp.prototype.generateMatchCardHTML = function(m, isCompact = false) {
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 ml-auto group-hover:text-scout-400 transition-colors"></i>
                     ` : `
                         <div class="w-10 h-10 rounded-full bg-dark-900 border border-dark-800 flex items-center justify-center"><i data-lucide="eye" class="w-5 h-5 text-slate-600"></i></div>
-                        <span class="text-sm font-medium text-slate-500 italic w-full">${t('general_tracking')}</span>
+                        <span class="text-sm font-medium text-slate-500 italic w-full">${this.getGeneralTrackingLabel(m.targetPlayerId)}</span>
                     `}
                 </div>
                 ${m.sofaUrl ? `<button onclick="app.openExternal('${m.sofaUrl}')" class="w-full py-2 flex items-center justify-center gap-2 bg-blue-900/20 hover:bg-blue-600 border border-blue-900/50 rounded-xl text-blue-400 hover:text-white transition-colors" title="Linke Git"><i data-lucide="external-link" class="w-4 h-4"></i> ${t('match_link')}</button>` : ''}
@@ -493,9 +510,7 @@ ScoutApp.prototype.generateMatchCardHTML = function(m, isCompact = false) {
 ScoutApp.prototype.openCalendarAddMatchModal = function() {
     const allLeagues = this.state.data.leagues.map(l => ({val: l.name, txt: l.name, icon: l.logo}));
     const allTeams = this.state.data.teams.map(t=>({val:t.id, txt:this.getTeamName(t.id), icon:t.logo}));
-    const reportedPlayers = this.state.data.players.map(p => ({val: p.id, txt: `★ ${p.name}`}));
-    const watchlistPlayers = this.state.data.watchlist.map(w => ({val: w.id, txt: `○ ${w.name}`}));
-    const allTargetPlayers = [{val:'', txt:`- ${t('general_tracking')} -`}, ...reportedPlayers, ...watchlistPlayers];
+    const allTargetPlayers = this.getMatchTargetOptions(false);
     
     let defaultDateTime = this.state.matchesSelectedDate ? `${this.state.matchesSelectedDate}T19:00` : '';
 
@@ -616,9 +631,7 @@ ScoutApp.prototype.openEditMatchModal = function(id) {
     const allLeagues = this.state.data.leagues.map(l => ({val: l.name, txt: l.name, icon: l.logo}));
     const allTeams = this.state.data.teams.map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
     
-    const reportedPlayers = this.state.data.players.map(p => ({val: p.id, txt: `★ ${p.name} (${t('reported')})`}));
-    const watchlistPlayers = this.state.data.watchlist.map(w => ({val: w.id, txt: `○ ${w.name} (${t('candidate')})`}));
-    const allTargetPlayers = [{val:'', txt:`- ${t('general_tracking')} -`}, ...reportedPlayers, ...watchlistPlayers];
+    const allTargetPlayers = this.getMatchTargetOptions(true);
 
     this.showModal(`
         <div class="p-8 max-w-lg w-full">

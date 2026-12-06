@@ -558,6 +558,9 @@
                     const wl = this.state.data.watchlist.find(w => w.id == m.targetPlayerId);
                     if (pl) targetPlayerName = `${pl.name} (Raporlu)`;
                     else if (wl) targetPlayerName = `${wl.name} (Aday)`;
+                    else if (['general_both', 'general_home', 'general_away'].includes(m.targetPlayerId)) {
+                        targetPlayerName = this.getGeneralTrackingLabel(m.targetPlayerId);
+                    }
                 }
 
                 return {

@@ -200,6 +200,39 @@ ipcMain.handle('export-excel', async (event, { defaultPath, base64Data }) => {
     return { success: false, cancelled: true };
 });
 
+// 4.1.1 PDF DIŞA AKTARMA (Export PDF)
+ipcMain.handle('export-pdf', async (event, { defaultPath, base64Data }) => {
+    let resolvedDefaultPath = defaultPath || 'ScoutPro_Karsilastirma.pdf';
+    try {
+        const docsDir = app.getPath('documents');
+        if (!path.isAbsolute(resolvedDefaultPath)) {
+            resolvedDefaultPath = path.join(docsDir, resolvedDefaultPath);
+        }
+    } catch (e) {
+        console.warn('Documents path error:', e);
+    }
+
+    const { filePath } = await dialog.showSaveDialog({
+        title: 'PDF Raporunu Kaydet',
+        defaultPath: resolvedDefaultPath,
+        filters: [
+            { name: 'PDF Belgesi (*.pdf)', extensions: ['pdf'] }
+        ]
+    });
+
+    if (filePath) {
+        try {
+            const cleanBase64 = (base64Data || '').replace(/^data:application\/pdf;base64,/, '');
+            const buffer = Buffer.from(cleanBase64, 'base64');
+            fs.writeFileSync(filePath, buffer);
+            return { success: true, filePath };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+    return { success: false, cancelled: true };
+});
+
 // 4.2 EXCEL İÇE AKTARMA DOSYA SEÇİMİ (Import Excel)
 ipcMain.handle('import-excel-file', async () => {
     const { filePaths } = await dialog.showOpenDialog({

@@ -92,6 +92,14 @@ ScoutApp.prototype.getTeamName = function(id) {
     return t.name;
 };
 
+// Genel İzleme Etiketi Çözümleyici
+ScoutApp.prototype.getGeneralTrackingLabel = function(targetPlayerId) {
+    if (targetPlayerId === 'general_both') return t('general_tracking_both');
+    if (targetPlayerId === 'general_home') return t('general_tracking_home');
+    if (targetPlayerId === 'general_away') return t('general_tracking_away');
+    return t('general_tracking');
+};
+
 // Maç İsmi/Detayı Formatlayıcı
 ScoutApp.prototype.getMatchDisplay = function(matchOrId) {
     if (!matchOrId) return '';

@@ -471,7 +471,7 @@ ScoutApp.prototype.openActivityHistoryModal = function() {
                             <span class="text-xs font-bold text-slate-300 truncate">${p.name}</span>
                         ` : `
                             <div class="w-6 h-6 rounded-full bg-dark-900 border border-dark-800 flex items-center justify-center"><i data-lucide="eye" class="w-3 h-3 text-slate-600"></i></div>
-                            <span class="text-xs font-medium text-slate-500 italic w-full">${t('general_tracking')}</span>
+                            <span class="text-xs font-medium text-slate-500 italic w-full">${this.getGeneralTrackingLabel(m.targetPlayerId)}</span>
                         `}
                     </div>
                 </div>
