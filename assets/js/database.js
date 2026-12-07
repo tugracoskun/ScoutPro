@@ -3,13 +3,6 @@
 ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
     c.innerHTML = `
         <div class="space-y-6 ${skipAnimation ? '' : 'fade-in'} max-w-5xl mx-auto">
-            <div class="flex justify-between items-center bg-dark-900 p-4 rounded-xl border border-dark-800">
-                <div>
-                    <h2 class="text-lg font-bold text-white">${t('db_title')}</h2>
-                    <p class="text-xs text-slate-500">${t('db_subtitle')}</p>
-                </div>
-            </div>
-            
             ${this.state.data.countries.length === 0 ?
             `<div class="text-center py-12 border-2 border-dashed border-dark-800 rounded-2xl text-slate-500">${t('db_empty')}</div>` : ''}
             
