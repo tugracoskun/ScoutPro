@@ -1,3 +1,48 @@
+ScoutApp.prototype.getWatchlistPreviewCardHTML = function(data, isEn) {
+    const { w, teamName } = data;
+    const posLabel = (typeof tPos === 'function' ? tPos(w.position) : w.position) || '-';
+    return `
+        <div class="wl-slider-card">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="relative shrink-0">
+                        <img src="${this.getImageUrl(w.image)}" 
+                             class="w-11 h-11 rounded-xl object-cover border border-dark-700 bg-dark-900 shadow-md group-hover:border-blue-500/40 transition-colors"
+                             onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
+                        ${w.isFavorite ? `<div class="absolute -top-1 -right-1 w-4 h-4 bg-dark-950 rounded-full border border-red-500/40 flex items-center justify-center text-red-400 shadow"><i data-lucide="heart" class="w-2.5 h-2.5 fill-red-400"></i></div>` : ''}
+                    </div>
+                    <div class="min-w-0 flex flex-col gap-0.5">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h4 class="text-sm font-bold text-white group-hover:text-blue-400 transition-colors truncate max-w-[200px]">${w.name}</h4>
+                            <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-bold shrink-0">${posLabel}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] text-slate-400 truncate">
+                            <span class="flex items-center gap-1 truncate">
+                                <i data-lucide="shield" class="w-3 h-3 text-slate-500 shrink-0"></i>
+                                <span class="truncate">${teamName}${w.nationalTeam ? ' · ' + w.nationalTeam : ''}</span>
+                            </span>
+                            ${w.age ? `<span class="text-slate-600">•</span><span class="font-medium text-slate-400 shrink-0">${w.age} yaş</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+                <button onclick="app.goToWatchlistAndHighlight(${w.id})" class="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500 hover:text-white border border-blue-500/30 text-blue-400 rounded-lg text-xs font-bold flex items-center gap-1 transition-all shadow-sm shrink-0 self-end sm:self-center">
+                    ${isEn ? 'View Profile' : 'Profile Git'} <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                </button>
+            </div>
+        </div>
+    `;
+};
+
+ScoutApp.prototype.getWatchlistPreviewTagsHTML = function(data, isEn) {
+    const { w, matchDisplay } = data;
+    const footLabel = w.foot === 'Sağ' ? (isEn ? 'Right Foot' : 'Sağ Ayak') : (w.foot === 'Sol' ? (isEn ? 'Left Foot' : 'Sol Ayak') : w.foot);
+    return `
+        ${w.foot ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-semibold flex items-center gap-1"><i data-lucide="footprints" class="w-3 h-3"></i> ${footLabel}</span>` : ''}
+        ${matchDisplay ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold flex items-center gap-1"><i data-lucide="tv" class="w-3 h-3"></i> ${matchDisplay}</span>` : ''}
+        ${w.notes ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> ${isEn ? 'Scout Notes' : 'Scout Notu Ekli'}</span>` : ''}
+    `;
+};
+
 ScoutApp.prototype.renderDashboard = function(c) {
     const playerCount = this.state.data.players.length;
     const watchlistCount = this.state.data.watchlist.length;
@@ -120,64 +165,25 @@ ScoutApp.prototype.renderDashboard = function(c) {
                     return { w, teamName, matchDisplay };
                 });
 
-                // Kart iç HTML'i
-                // Kart iç HTML'i
-                const renderCardInner = (data, idx) => {
-                    const { w, teamName, matchDisplay } = data;
-                    const posLabel = (typeof tPos === 'function' ? tPos(w.position) : w.position) || '-';
-                    return `
-                        <div class="wl-slider-card flex flex-col gap-2.5">
-                            <!-- Üst Oyuncu Bilgi Satırı -->
-                            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <!-- Fotoğraf -->
-                                    <div class="relative shrink-0">
-                                        <img src="${this.getImageUrl(w.image)}" 
-                                             class="w-11 h-11 rounded-xl object-cover border border-dark-700 bg-dark-900 shadow-md group-hover:border-blue-500/40 transition-colors"
-                                             onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
-                                        ${w.isFavorite ? `<div class="absolute -top-1 -right-1 w-4 h-4 bg-dark-950 rounded-full border border-red-500/40 flex items-center justify-center text-red-400 shadow"><i data-lucide="heart" class="w-2.5 h-2.5 fill-red-400"></i></div>` : ''}
-                                    </div>
-                                    
-                                    <!-- İsim ve Detaylar -->
-                                    <div class="min-w-0 flex flex-col gap-0.5">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <h4 class="text-sm font-bold text-white group-hover:text-blue-400 transition-colors truncate max-w-[200px]">${w.name}</h4>
-                                            <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-bold shrink-0">${posLabel}</span>
-                                        </div>
-                                        <div class="flex items-center gap-2 text-[11px] text-slate-400 truncate">
-                                            <span class="flex items-center gap-1 truncate">
-                                                <i data-lucide="shield" class="w-3 h-3 text-slate-500 shrink-0"></i>
-                                                <span class="truncate">${teamName}${w.nationalTeam ? ' · ' + w.nationalTeam : ''}</span>
-                                            </span>
-                                            ${w.age ? `<span class="text-slate-600">•</span><span class="font-medium text-slate-400 shrink-0">${w.age} yaş</span>` : ''}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Profile Git Butonu -->
-                                <button onclick="app.goToWatchlistAndHighlight(${w.id})" class="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500 hover:text-white border border-blue-500/30 text-blue-400 rounded-lg text-xs font-bold flex items-center gap-1 transition-all shadow-sm shrink-0 self-end sm:self-center">
-                                    ${isEn ? 'View Profile' : 'Profile Git'} <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                                </button>
-                            </div>
-
-                            <!-- Etiketler Satırı -->
-                            <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-dark-800/80 text-[11px]">
-                                ${w.foot ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-semibold flex items-center gap-1"><i data-lucide="footprints" class="w-3 h-3"></i> ${w.foot === 'Sağ' ? (isEn ? 'Right Foot' : 'Sağ Ayak') : w.foot === 'Sol' ? (isEn ? 'Left Foot' : 'Sol Ayak') : w.foot}</span>` : ''}
-                                ${matchDisplay ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold flex items-center gap-1"><i data-lucide="tv" class="w-3 h-3"></i> ${matchDisplay}</span>` : ''}
-                                ${w.notes ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> ${isEn ? 'Scout Notes' : 'Scout Notu Ekli'}</span>` : ''}
-                            </div>
-                        </div>
-                    `;
-                };
+                const firstCard = cardsData[0];
+                const firstTagsHtml = this.getWatchlistPreviewTagsHTML(firstCard, isEn);
 
                 const dotsHtml = sortedWl.length > 1 ? sortedWl.slice(0, Math.min(sortedWl.length, 12)).map((_, i) => 
                     `<div class="wl-slider-dot${i === 0 ? ' active' : ''}" id="wl-dot-${i}" onclick="window._wlSliderGoTo(${i})"></div>`
                 ).join('') : '';
 
+                const controlsHtml = sortedWl.length > 1 ? `
+                    <div class="flex items-center gap-2 bg-dark-950/80 border border-dark-800/80 rounded-full px-2 py-1 shadow-inner backdrop-blur-md shrink-0 ml-auto">
+                        <button class="wl-slider-btn" onclick="window._wlSliderPrev()" title="${isEn ? 'Previous' : 'Önceki'}"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                        <div class="flex items-center gap-1.5 px-1">${dotsHtml}</div>
+                        <button class="wl-slider-btn" onclick="window._wlSliderNext()" title="${isEn ? 'Next' : 'Sonraki'}"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                ` : '';
+
                 return `
-                <div class="bg-gradient-to-br from-dark-900 to-dark-950 border border-dark-800 rounded-2xl p-4 sm:p-5 relative group transition-all shadow-lg hover:border-blue-500/30">
+                <div class="bg-gradient-to-br from-dark-900 to-dark-950 border border-dark-800 rounded-2xl p-4 relative group transition-all shadow-lg hover:border-blue-500/30">
                     <!-- Kart Üst Başlık Alanı -->
-                    <div class="flex justify-between items-center mb-3">
+                    <div class="flex justify-between items-center mb-2.5">
                         <div class="flex items-center gap-2.5">
                             <h3 class="text-sm font-bold text-white uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
                                 <i data-lucide="eye" class="w-4 h-4 text-blue-400"></i> ${isEn ? 'Candidate Pool Preview' : 'Aday Oyuncu Önizleme'}
@@ -190,22 +196,19 @@ ScoutApp.prototype.renderDashboard = function(c) {
                     </div>
 
                     <!-- Kart İçeriği Viewport -->
-                    <div id="wl-slider-viewport" class="min-h-[82px]">
-                        ${renderCardInner(cardsData[0], 0)}
+                    <div id="wl-slider-viewport">
+                        ${this.getWatchlistPreviewCardHTML(firstCard, isEn)}
                     </div>
 
-                    <!-- Alt Kontroller (Oklar ve Noktalar) -->
-                    <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-dark-800/60">
-                        <div class="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-400 animate-pulse"></i>
-                            <span>${isEn ? 'Explore pool candidates' : 'Aday havuzunda gezin'}</span>
+                    <!-- Etiketler ve Kompakt Slider Kontrolleri -->
+                    ${(firstTagsHtml.trim() || sortedWl.length > 1) ? `
+                        <div class="flex items-center justify-between gap-3 flex-wrap mt-2.5 pt-2.5 border-t border-dark-800/80">
+                            <div id="wl-slider-tags" class="flex items-center gap-1.5 flex-wrap text-[11px] min-w-0">
+                                ${firstTagsHtml}
+                            </div>
+                            ${controlsHtml}
                         </div>
-                        <div class="flex items-center gap-2 bg-dark-950/80 border border-dark-800/80 rounded-full px-2 py-1 shadow-inner backdrop-blur-md">
-                            ${sortedWl.length > 1 ? `<button class="wl-slider-btn" onclick="window._wlSliderPrev()" title="${isEn ? 'Previous' : 'Önceki'}"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>` : ''}
-                            <div class="flex items-center gap-1.5 px-1">${dotsHtml}</div>
-                            ${sortedWl.length > 1 ? `<button class="wl-slider-btn" onclick="window._wlSliderNext()" title="${isEn ? 'Next' : 'Sonraki'}"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>` : ''}
-                        </div>
-                    </div>
+                    ` : ''}
                 </div>
                 `;
             })()}
@@ -319,55 +322,6 @@ ScoutApp.prototype.renderDashboard = function(c) {
             if (counter) counter.innerText = `${idx + 1} / ${sortedWl.length}`;
         };
 
-        // Kart render
-        const renderCard = (data, idx) => {
-            const { w, teamName, matchDisplay } = data;
-            const posLabel = (typeof tPos === 'function' ? tPos(w.position) : w.position) || '-';
-            return `
-                <div class="wl-slider-card flex flex-col gap-2.5">
-                    <!-- Üst Oyuncu Bilgi Satırı -->
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <!-- Fotoğraf -->
-                            <div class="relative shrink-0">
-                                <img src="${this.getImageUrl(w.image)}" 
-                                     class="w-11 h-11 rounded-xl object-cover border border-dark-700 bg-dark-900 shadow-md group-hover:border-blue-500/40 transition-colors"
-                                     onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
-                                ${w.isFavorite ? `<div class="absolute -top-1 -right-1 w-4 h-4 bg-dark-950 rounded-full border border-red-500/40 flex items-center justify-center text-red-400 shadow"><i data-lucide="heart" class="w-2.5 h-2.5 fill-red-400"></i></div>` : ''}
-                            </div>
-                            
-                            <!-- İsim ve Detaylar -->
-                            <div class="min-w-0 flex flex-col gap-0.5">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h4 class="text-sm font-bold text-white group-hover:text-blue-400 transition-colors truncate max-w-[200px]">${w.name}</h4>
-                                    <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-bold shrink-0">${posLabel}</span>
-                                </div>
-                                <div class="flex items-center gap-2 text-[11px] text-slate-400 truncate">
-                                    <span class="flex items-center gap-1 truncate">
-                                        <i data-lucide="shield" class="w-3 h-3 text-slate-500 shrink-0"></i>
-                                        <span class="truncate">${teamName}${w.nationalTeam ? ' · ' + w.nationalTeam : ''}</span>
-                                    </span>
-                                    ${w.age ? `<span class="text-slate-600">•</span><span class="font-medium text-slate-400 shrink-0">${w.age} yaş</span>` : ''}
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Profile Git Butonu -->
-                        <button onclick="app.goToWatchlistAndHighlight(${w.id})" class="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500 hover:text-white border border-blue-500/30 text-blue-400 rounded-lg text-xs font-bold flex items-center gap-1 transition-all shadow-sm shrink-0 self-end sm:self-center">
-                            ${isEn ? 'View Profile' : 'Profile Git'} <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                        </button>
-                    </div>
-
-                    <!-- Etiketler Satırı -->
-                    <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-dark-800/80 text-[11px]">
-                        ${w.foot ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-semibold flex items-center gap-1"><i data-lucide="footprints" class="w-3 h-3"></i> ${w.foot === 'Sağ' ? (isEn ? 'Right Foot' : 'Sağ Ayak') : w.foot === 'Sol' ? (isEn ? 'Left Foot' : 'Sol Ayak') : w.foot}</span>` : ''}
-                        ${matchDisplay ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold flex items-center gap-1"><i data-lucide="tv" class="w-3 h-3"></i> ${matchDisplay}</span>` : ''}
-                        ${w.notes ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> ${isEn ? 'Scout Notes' : 'Scout Notu Ekli'}</span>` : ''}
-                    </div>
-                </div>
-            `;
-        };
-
         // cardsData oluştur
         const cardsData = sortedWl.map(w => {
             const assignedMatch = (this.state.data.matches || []).find(m => String(m.targetPlayerId) === String(w.id));
@@ -377,6 +331,22 @@ ScoutApp.prototype.renderDashboard = function(c) {
                 matchDisplay: assignedMatch ? this.getMatchDisplay(assignedMatch) : null
             };
         });
+
+        const tagsContainer = document.getElementById('wl-slider-tags');
+        const applySlide = (newIdx, inClass) => {
+            const cardData = cardsData[newIdx];
+            viewport.innerHTML = this.getWatchlistPreviewCardHTML(cardData, isEn);
+            if (tagsContainer) {
+                tagsContainer.innerHTML = this.getWatchlistPreviewTagsHTML(cardData, isEn);
+            }
+            const newCard = viewport.querySelector('.wl-slider-card');
+            if (newCard && inClass) newCard.classList.add(inClass);
+            currentIdx = newIdx;
+            updateDots(currentIdx);
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        };
 
         // Geçiş fonksiyonu
         const goTo = (newIdx, direction) => {
@@ -390,20 +360,11 @@ ScoutApp.prototype.renderDashboard = function(c) {
             if (oldCard) {
                 oldCard.classList.add(outClass);
                 setTimeout(() => {
-                    viewport.innerHTML = renderCard(cardsData[newIdx], newIdx);
-                    const newCard = viewport.querySelector('.wl-slider-card');
-                    if (newCard) newCard.classList.add(inClass);
-                    currentIdx = newIdx;
-                    updateDots(currentIdx);
-                    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                        window.lucide.createIcons();
-                    }
+                    applySlide(newIdx, inClass);
                     setTimeout(() => { isAnimating = false; }, 380);
                 }, 250);
             } else {
-                viewport.innerHTML = renderCard(cardsData[newIdx], newIdx);
-                currentIdx = newIdx;
-                updateDots(currentIdx);
+                applySlide(newIdx, '');
                 isAnimating = false;
             }
         };
