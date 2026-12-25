@@ -146,6 +146,11 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
     }
 
     // Sıralama
+    const getKnowledgePct = (p) => {
+        const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100 };
+        return comp.pct !== undefined ? comp.pct : 100;
+    };
+    filtered = [...filtered];
     if (this.state.playerFilter.sort === 'newest') {
         filtered.sort((a, b) => b.id - a.id);
     } else if (this.state.playerFilter.sort === 'oldest') {
@@ -154,6 +159,10 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
         filtered.sort((a, b) => b.rating - a.rating);
     } else if (this.state.playerFilter.sort === 'rating_asc') {
         filtered.sort((a, b) => a.rating - b.rating);
+    } else if (this.state.playerFilter.sort === 'knowledge_asc') {
+        filtered.sort((a, b) => (getKnowledgePct(a) - getKnowledgePct(b)) || (b.id - a.id));
+    } else if (this.state.playerFilter.sort === 'knowledge_desc') {
+        filtered.sort((a, b) => (getKnowledgePct(b) - getKnowledgePct(a)) || (b.id - a.id));
     }
 
     // Aktif Filtre Sayısı ve Etiketler
@@ -230,6 +239,12 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
     };
 
     const isPopoverOpen = Boolean(this.state.playerFilterPopoverOpen);
+    const isEn = window.getLang && window.getLang() === 'en';
+    const currentSort = this.state.playerFilter.sort || 'newest';
+    const isKnowledgeSort = currentSort === 'knowledge_asc' || currentSort === 'knowledge_desc';
+    const knowledgeCurrentLabel = currentSort === 'knowledge_asc'
+        ? (isEn ? 'Knowledge ↑' : 'Bilgi Seviyesi ↑')
+        : (isEn ? 'Knowledge ↓' : 'Bilgi Seviyesi ↓');
 
     c.innerHTML = `
         <div class="space-y-6 fade-in">
@@ -479,11 +494,13 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
                         <!-- Sıralama -->
                         <div class="relative group">
-                            <select onchange="app.updatePlayerFilter('sort', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
-                                <option value="newest" ${this.state.playerFilter.sort === 'newest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Newest' : 'Yeni'}</option>
-                                <option value="oldest" ${this.state.playerFilter.sort === 'oldest' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Oldest' : 'Eski'}</option>
-                                <option value="rating_desc" ${this.state.playerFilter.sort === 'rating_desc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Highest Rating' : 'En Yüksek Puan'}</option>
-                                <option value="rating_asc" ${this.state.playerFilter.sort === 'rating_asc' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Lowest Rating' : 'En Düşük Puan'}</option>
+                            <select onchange="app.selectPlayerSort(this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                ${isKnowledgeSort ? `<option value="knowledge_current" selected disabled hidden>${knowledgeCurrentLabel}</option>` : ''}
+                                <option value="newest" ${currentSort === 'newest' ? 'selected' : ''}>${isEn ? 'Newest' : 'Yeni'}</option>
+                                <option value="oldest" ${currentSort === 'oldest' ? 'selected' : ''}>${isEn ? 'Oldest' : 'Eski'}</option>
+                                <option value="rating_desc" ${currentSort === 'rating_desc' ? 'selected' : ''}>${isEn ? 'Highest Rating' : 'En Yüksek Puan'}</option>
+                                <option value="rating_asc" ${currentSort === 'rating_asc' ? 'selected' : ''}>${isEn ? 'Lowest Rating' : 'En Düşük Puan'}</option>
+                                <option value="knowledge">${isEn ? 'Knowledge Level' : 'Bilgi Seviyesi'}</option>
                             </select>
                             <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-scout-400 group-hover:scale-110 transition-transform">
                                 <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
@@ -531,6 +548,20 @@ ScoutApp.prototype.togglePlayerFilterPopover = function(e) {
         e.preventDefault();
     }
     this.state.playerFilterPopoverOpen = !this.state.playerFilterPopoverOpen;
+    this.renderPlayers(document.getElementById('content-area'), true);
+};
+
+ScoutApp.prototype.selectPlayerSort = function(option) {
+    if (!this.state.playerFilter) {
+        this.state.playerFilter = { favoritesOnly: false, sort: 'newest', category: 'All', potential: 'all' };
+    }
+    if (option === 'knowledge') {
+        this.state.playerFilter.sort = this.state.playerFilter.sort === 'knowledge_asc'
+            ? 'knowledge_desc'
+            : 'knowledge_asc';
+    } else {
+        this.state.playerFilter.sort = option;
+    }
     this.renderPlayers(document.getElementById('content-area'), true);
 };
 
