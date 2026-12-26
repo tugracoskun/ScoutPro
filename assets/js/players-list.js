@@ -44,6 +44,23 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
     const availableLists = this.getPlayerLists();
     const allPlayers = this.state.data.players || [];
+    const completenessMap = new Map();
+    const getCompletenessCached = (p) => {
+        if (completenessMap.has(p.id)) return completenessMap.get(p.id);
+        const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 };
+        completenessMap.set(p.id, comp);
+        return comp;
+    };
+
+    const teamNameCache = new Map();
+    const getTeamNameCached = (id) => {
+        if (!id) return '';
+        if (teamNameCache.has(id)) return teamNameCache.get(id);
+        const name = this.getTeamName(id);
+        teamNameCache.set(id, name);
+        return name;
+    };
+
     let filtered = allPlayers;
 
     // 0. Özel Liste Filtresi
@@ -60,8 +77,8 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
         const term = this.state.searchTerm.toLowerCase();
         filtered = filtered.filter(p => 
             p.name.toLowerCase().includes(term) || 
-            (p.teamId && this.getTeamName(p.teamId).toLowerCase().includes(term)) ||
-            (p.nationalTeamId && this.getTeamName(p.nationalTeamId).toLowerCase().includes(term))
+            (p.teamId && getTeamNameCached(p.teamId).toLowerCase().includes(term)) ||
+            (p.nationalTeamId && getTeamNameCached(p.nationalTeamId).toLowerCase().includes(term))
         );
     }
 
@@ -91,7 +108,7 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
     if (this.state.playerFilter.knowledgeLevel && this.state.playerFilter.knowledgeLevel !== 'all') {
         const kl = this.state.playerFilter.knowledgeLevel;
         filtered = filtered.filter(p => {
-            const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 };
+            const comp = getCompletenessCached(p);
             const pct = comp.pct !== undefined ? comp.pct : 100;
             if (kl === 'full') return pct === 100;
             if (kl === 'high') return pct >= 80;
@@ -147,7 +164,7 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
     // Sıralama
     const getKnowledgePct = (p) => {
-        const comp = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100 };
+        const comp = getCompletenessCached(p);
         return comp.pct !== undefined ? comp.pct : 100;
     };
     filtered = [...filtered];
@@ -533,13 +550,14 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
             <!-- LİSTE -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                ${filtered.map(p => this.getPlayerCardHTML(p)).join('')}
+                ${filtered.map(p => this.getPlayerCardHTML(p, getCompletenessCached(p), getTeamNameCached)).join('')}
             </div>
             
             ${filtered.length === 0 ? `<div class="text-center p-10 text-slate-500 border-2 border-dashed border-dark-800 rounded-2xl">${t('no_players')}</div>` : ''}
         </div>
     `;
-    lucide.createIcons();
+    if (this.refreshIcons) this.refreshIcons(c);
+    else if (typeof lucide !== 'undefined') lucide.createIcons({ root: c });
 };
 
 ScoutApp.prototype.togglePlayerFilterPopover = function(e) {
@@ -618,18 +636,24 @@ ScoutApp.prototype.togglePlayerFilter = function() {
 ScoutApp.prototype.updatePlayerSearch = function(inputEl) {
     const val = inputEl.value;
     const cursor = inputEl.selectionStart;
-    
+
     this.state.searchTerm = val.toLowerCase();
     const globalSearch = document.getElementById('global-search');
     if (globalSearch) globalSearch.value = val;
 
-    this.renderPlayers(document.getElementById('content-area'), true);
-
-    const newEl = document.getElementById('player-pool-search');
-    if (newEl) {
-        newEl.focus();
-        newEl.setSelectionRange(cursor, cursor);
-    }
+    if (this._playerSearchTimer) clearTimeout(this._playerSearchTimer);
+    this._playerSearchTimer = setTimeout(() => {
+        const currentInput = document.getElementById('player-pool-search');
+        const activeCursor = currentInput ? currentInput.selectionStart : cursor;
+        this.renderPlayers(document.getElementById('content-area'), true);
+        const newEl = document.getElementById('player-pool-search');
+        if (newEl) {
+            newEl.focus();
+            if (activeCursor !== null && activeCursor !== undefined) {
+                newEl.setSelectionRange(activeCursor, activeCursor);
+            }
+        }
+    }, 140);
 };
 
 ScoutApp.prototype.updatePlayerFilter = function(key, value) {
@@ -653,11 +677,12 @@ if (typeof window !== 'undefined' && !window._playerFilterClickListenerAdded) {
     });
 }
 
-ScoutApp.prototype.getPlayerCardHTML = function(p) {
+ScoutApp.prototype.getPlayerCardHTML = function(p, cachedCompleteness = null, teamNameResolver = null) {
     const grade = this.getGrade(p.rating);
     const potColor = p.potential === 'Yüksek' ? 'text-scout-400' : 'text-slate-500';
     const currentAge = p.birthDate ? this.calculateAge(p.birthDate) : p.age;
-    const completeness = typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 };
+    const completeness = cachedCompleteness || (typeof this.getPlayerCompleteness === 'function' ? this.getPlayerCompleteness(p) : { pct: 100, missing: 0 });
+    const resolveTeamName = teamNameResolver || ((id) => this.getTeamName(id));
 
     return `
         <div class="scout-card bg-dark-900 rounded-2xl p-5 relative group overflow-hidden border border-dark-800 hover:border-scout-500/30 transition-all">
@@ -683,7 +708,7 @@ ScoutApp.prototype.getPlayerCardHTML = function(p) {
                                 <span class="px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] font-bold" title="Eksiksiz Rapor">Tam</span>
                             `}
                         </div>
-                        <div class="text-xs text-slate-500 mt-0.5 truncate">${p.teamId ? this.getTeamName(p.teamId) : ''}${p.teamId && p.nationalTeamId ? ' - ' : ''}${p.nationalTeamId ? this.getTeamName(p.nationalTeamId) : ''}</div>
+                        <div class="text-xs text-slate-500 mt-0.5 truncate">${p.teamId ? resolveTeamName(p.teamId) : ''}${p.teamId && p.nationalTeamId ? ' - ' : ''}${p.nationalTeamId ? resolveTeamName(p.nationalTeamId) : ''}</div>
                     </div>
                 </div>
                 

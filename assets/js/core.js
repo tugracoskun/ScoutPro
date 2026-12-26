@@ -131,7 +131,35 @@ class ScoutApp {
         return { name: '', teamId: '', position: '', role: '', age: '', height: '', foot: 'Sağ', marketValue: '', image: '', source: '', matchId: '', tmUrl: '', sofaUrl: '', potential: 'Düşük', stats: {} };
     }
 
+    refreshIcons(root = null) {
+        if (typeof lucide === 'undefined' || typeof lucide.createIcons !== 'function') return;
+        lucide.createIcons(root ? { root } : undefined);
+    }
+
+    cleanupActiveView(nextPage) {
+        if (this.state.activePage === 'dashboard' && nextPage !== 'dashboard' && window.dashboardCountdownInterval) {
+            clearInterval(window.dashboardCountdownInterval);
+            window.dashboardCountdownInterval = null;
+        }
+        if (this.state.activePage === 'statistics' && nextPage !== 'statistics') {
+            if (this.posChartInstance) {
+                try { this.posChartInstance.destroy(); } catch (e) {}
+                this.posChartInstance = null;
+            }
+            if (this.monthlyChartInstance) {
+                try { this.monthlyChartInstance.destroy(); } catch (e) {}
+                this.monthlyChartInstance = null;
+            }
+            if (this.worldMapInstance) {
+                try { this.worldMapInstance.destroy(); } catch (e) {}
+                this.worldMapInstance = null;
+            }
+        }
+    }
+
     navigate(page, params = null, isBack = false) {
+        this.cleanupActiveView(page);
+
         // Eğer geriye gitmiyorsak ve sayfa değişiyorsa geçmişe ekle
         if (!isBack && this.state.activePage && this.state.activePage !== page) {
             this.state.history.push({ page: this.state.activePage, params: this.state.lastParams });
@@ -178,7 +206,7 @@ class ScoutApp {
             case 'academy-submodules': this.renderAcademySubmodules(c, params); break;
             case 'academy-lesson': this.renderLesson(c, params); break;
         }
-        lucide.createIcons();
+        this.refreshIcons(c);
     }
 
     renderDashboard(c) {
@@ -219,14 +247,15 @@ class ScoutApp {
     renderSettings(c) { /* ... (Eski kodun aynısı) ... */ c.innerHTML = `<div class="max-w-3xl mx-auto fade-in space-y-6"><div class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden"><div class="p-6 border-b border-dark-800"><h3 class="text-lg font-bold text-white">Ayarlar</h3></div><div class="p-6 space-y-6"><div class="flex items-center justify-between p-4 bg-dark-950 rounded-xl border border-dark-800"><div class="flex items-center gap-4"><div class="p-3 bg-dark-800 rounded-lg"><i data-lucide="moon" class="w-5 h-5 text-slate-300"></i></div><div><div class="text-white font-medium">Karanlık Mod</div><div class="text-slate-500 text-xs">Varsayılan tema</div></div></div></div></div></div><div class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden"><div class="p-6 border-b border-dark-800"><h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="hard-drive" class="text-scout-500"></i> Veri Yönetimi</h3></div><div class="p-6 space-y-4"><p class="text-sm text-slate-400 mb-4">Verilerinizi yedekleyebilir veya başka bir cihazdan aldığınız yedeği yükleyebilirsiniz.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><button onclick="app.backupData()" class="p-4 bg-dark-950 border border-dark-800 hover:border-scout-500/50 rounded-xl flex items-center gap-4 transition-all group"><div class="w-12 h-12 rounded-lg bg-scout-500/10 flex items-center justify-center text-scout-500 group-hover:bg-scout-500 group-hover:text-white transition-colors"><i data-lucide="download" class="w-6 h-6"></i></div><div class="text-left"><div class="text-white font-bold">Yedek Al (Export)</div><div class="text-xs text-slate-500">Verileri JSON dosyası olarak kaydet.</div></div></button><button onclick="app.restoreData()" class="p-4 bg-dark-950 border border-dark-800 hover:border-blue-500/50 rounded-xl flex items-center gap-4 transition-all group"><div class="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors"><i data-lucide="upload" class="w-6 h-6"></i></div><div class="text-left"><div class="text-white font-bold">Yedek Yükle (Import)</div><div class="text-xs text-slate-500">JSON dosyasından verileri geri yükle.</div></div></button></div></div></div><button onclick="window.location.reload()" class="w-full p-4 bg-red-900/10 border border-red-900/30 rounded-xl hover:bg-red-900/20 text-red-400 transition-colors flex items-center justify-center gap-2"><i data-lucide="refresh-cw" class="w-5 h-5"></i> Uygulamayı Yeniden Başlat</button></div>`; }
     async backupData() { const result = await window.electronAPI.exportBackup(this.state.data); if (result.success) { this.notify("Yedekleme başarıyla kaydedildi."); } else if (!result.cancelled) { this.notify("Yedekleme hatası: " + result.error); } }
     async restoreData() { this.confirmAction("DİKKAT: Yedek dosyasını yüklediğinizde mevcut tüm veriler silinecek ve yedeğin üzerine yazılacaktır. Devam etmek istiyor musunuz?", async () => { const result = await window.electronAPI.importBackup(); if (result.success && result.data) { this.state.data = result.data; this.saveData(); this.notify("Veriler başarıyla yüklendi!"); setTimeout(() => window.location.reload(), 1500); } else if (!result.cancelled) { this.notify("Yükleme hatası: " + result.error); } }); }
-    showModal(html) { const content = document.getElementById('modal-content'); content.innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); lucide.createIcons(); }
+    showModal(html) { const content = document.getElementById('modal-content'); content.innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); this.refreshIcons(content); }
     closeModal() { const tip = document.getElementById('similar-breakdown-tooltip'); if (tip) tip.classList.add('hidden'); document.getElementById('modal-overlay').classList.add('hidden'); }
     toggleSidebar() { this.state.isSidebarCollapsed = !this.state.isSidebarCollapsed; this.updateSidebarUI(); }
     updateSidebarUI() { const sidebar = document.getElementById('sidebar'); const icon = document.getElementById('sidebar-toggle-icon'); if (this.state.isSidebarCollapsed) { sidebar.classList.add('w-20', 'sidebar-collapsed'); sidebar.classList.remove('w-72'); if(icon) icon.style.transform = 'rotate(180deg)'; } else { sidebar.classList.remove('w-20', 'sidebar-collapsed'); sidebar.classList.add('w-72'); if(icon) icon.style.transform = 'rotate(0deg)'; } document.querySelectorAll('.nav-item').forEach(item => item.className = 'nav-item w-full flex items-center p-3 rounded-xl text-slate-400 hover:bg-dark-800 hover:text-white transition-all group'); const activeItem = document.getElementById(`nav-${this.state.activePage}`); if (activeItem) activeItem.className = 'nav-item w-full flex items-center p-3 rounded-xl bg-scout-500/10 text-scout-400 border border-scout-500/20 transition-all group'; }
     handleSearch(val) {
+        if (this._globalSearchTimer) clearTimeout(this._globalSearchTimer);
         const term = val.toLowerCase().trim();
         const resultsContainer = document.getElementById('global-search-results');
-        
+
         if (!term || !resultsContainer) {
             if (resultsContainer) {
                 resultsContainer.classList.add('hidden');
@@ -235,10 +264,41 @@ class ScoutApp {
             return;
         }
 
-        // Search logic
-        const matchedTeams = this.state.data.teams.filter(t => t.name.toLowerCase().includes(term) || (t.type === 'national' && this.getCountryName(this.state.data.countries.find(c => c.id === t.countryId)).toLowerCase().includes(term))).slice(0, 5);
-        const matchedPlayers = this.state.data.players.filter(p => p.name.toLowerCase().includes(term)).slice(0, 5);
-        const matchedWatchlist = this.state.data.watchlist.filter(w => w.name.toLowerCase().includes(term)).slice(0, 5);
+        this._globalSearchTimer = setTimeout(() => {
+            this._executeGlobalSearch(term, resultsContainer);
+        }, 120);
+    }
+
+    _executeGlobalSearch(term, resultsContainer) {
+        const countriesById = new Map((this.state.data.countries || []).map(c => [c.id, c]));
+        const matchedTeams = [];
+        for (const t of (this.state.data.teams || [])) {
+            if (t.name.toLowerCase().includes(term)) {
+                matchedTeams.push(t);
+            } else if (t.type === 'national') {
+                const c = countriesById.get(t.countryId);
+                if (c && this.getCountryName(c).toLowerCase().includes(term)) {
+                    matchedTeams.push(t);
+                }
+            }
+            if (matchedTeams.length >= 5) break;
+        }
+
+        const matchedPlayers = [];
+        for (const p of (this.state.data.players || [])) {
+            if (p.name.toLowerCase().includes(term)) {
+                matchedPlayers.push(p);
+                if (matchedPlayers.length >= 5) break;
+            }
+        }
+
+        const matchedWatchlist = [];
+        for (const w of (this.state.data.watchlist || [])) {
+            if (w.name.toLowerCase().includes(term)) {
+                matchedWatchlist.push(w);
+                if (matchedWatchlist.length >= 5) break;
+            }
+        }
 
         let html = '';
 
@@ -311,7 +371,7 @@ class ScoutApp {
         }
 
         resultsContainer.innerHTML = html;
-        if (window.lucide) window.lucide.createIcons();
+        this.refreshIcons(resultsContainer);
         resultsContainer.classList.remove('hidden');
         resultsContainer.classList.add('flex');
     }

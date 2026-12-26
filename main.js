@@ -116,10 +116,13 @@ app.on('window-all-closed', () => {
 
 // --- ARKA PLAN İŞLEMLERİ (IPC HANDLERS) ---
 
-// 1. Otomatik Kayıt (Save Data)
+// 1. Otomatik Kayıt (Save Data - Sıralı Asenkron Yazım)
+let saveDataQueue = Promise.resolve();
 ipcMain.handle('save-data', async (event, data) => {
+    const payload = JSON.stringify(data);
+    saveDataQueue = saveDataQueue.then(() => fs.promises.writeFile(dataPath, payload, 'utf8'));
     try {
-        fs.writeFileSync(dataPath, JSON.stringify(data));
+        await saveDataQueue;
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };

@@ -1,284 +1,321 @@
 // --- VERİTABANI GÖRÜNTÜLEME MODÜLÜ ---
 
-ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
-    c.innerHTML = `
-        <div class="space-y-6 ${skipAnimation ? '' : 'fade-in'} max-w-5xl mx-auto">
-            ${this.state.data.countries.length === 0 ?
-            `<div class="text-center py-12 border-2 border-dashed border-dark-800 rounded-2xl text-slate-500">${t('db_empty')}</div>` : ''}
-            
-            ${(() => {
-                const fifaRankings = [
-                    ["İspanya", "Spain"], ["Fransa", "France"], ["İngiltere", "England"], ["Portekiz", "Portugal"], ["Belçika", "Belgium"],
-                    ["Hollanda", "Netherlands"], ["Almanya", "Germany"], ["Hırvatistan", "Croatia"], ["İsviçre", "Switzerland"], ["İtalya", "Italy"],
-                    ["Norveç", "Norway"], ["Danimarka", "Denmark"], ["Avusturya", "Austria"], ["Türkiye", "Turkey"], ["Ukrayna", "Ukraine"],
-                    ["Rusya", "Russia"], ["Polonya", "Poland"], ["İsveç", "Sweden"], ["Galler", "Wales"], ["Macaristan", "Hungary"],
-                    ["Sırbistan", "Serbia"], ["İskoçya", "Scotland"], ["Slovakya", "Slovakia"], ["Yunanistan", "Greece"], ["Çekya", "Czechia"],
-                    ["Romanya", "Romania"], ["İrlanda", "Republic of Ireland", "Ireland"], ["Slovenya", "Slovenia"], ["Bosna-Hersek", "Bosnia and Herzegovina", "Bosnia"], ["Arnavutluk", "Albania"],
-                    ["Kuzey Makedonya", "North Macedonia"], ["Kuzey İrlanda", "Northern Ireland"], ["Gürcistan", "Georgia"], ["İzlanda", "Iceland"], ["Finlandiya", "Finland"],
-                    ["Kosova", "Kosovo"], ["Karadağ", "Montenegro"], ["Bulgaristan", "Bulgaria"], ["Belarus"], ["Lüksemburg", "Luxembourg"],
-                    ["Ermenistan", "Armenia"], ["Kazakistan", "Kazakhstan"], ["Faroe Adaları", "Faroe Islands"], ["Kıbrıs", "Cyprus"], ["Azerbaycan", "Azerbaijan"],
-                    ["Estonya", "Estonia"], ["Letonya", "Latvia"], ["Litvanya", "Lithuania"], ["Moldova"], ["Malta"], ["Andorra"],
-                    ["Cebelitarık", "Gibraltar"], ["Lihtenştayn", "Liechtenstein"], ["San Marino"]
-                ];
-                
-                const sortFn = (a, b) => {
-                    const findIndex = (c) => fifaRankings.findIndex(aliases => aliases.includes(c.name) || aliases.includes(c.nameEn) || aliases.includes(this.getCountryName(c)));
-                    const idxA = findIndex(a);
-                    const idxB = findIndex(b);
-                    
-                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                    if (idxA !== -1) return -1;
-                    if (idxB !== -1) return 1;
-                    return this.getCountryName(a).localeCompare(this.getCountryName(b));
-                };
+ScoutApp.prototype._buildDatabaseIndexes = function () {
+    const leaguesByCountry = new Map();
+    const clubTeamsByLeague = new Map();
+    const youthTeamsByCountry = new Map();
+    const nationalTeamsByCountry = new Map();
+    const playerCountByTeam = new Map();
+    const nationalPlayerCountByTeam = new Map();
 
-                const renderRegion = (regionKey) => {
-                    let regionCountries;
-                    if (regionKey === 'Favoriler') {
-                        regionCountries = this.state.data.countries.filter(c => c.isFavorite);
-                    } else if (regionKey === 'En Son') {
-                        regionCountries = this.state.lastModifiedCountryId
-                            ? this.state.data.countries.filter(c => c.id == this.state.lastModifiedCountryId)
-                            : [];
-                    } else {
-                        regionCountries = this.state.data.countries.filter(c => c.region === regionKey);
-                    }
-                    
-                    if (regionCountries.length === 0 && regionKey !== 'En Son') return '';
-                    
-                    regionCountries = regionCountries.sort(sortFn);
+    (this.state.data.players || []).forEach(p => {
+        if (p.teamId !== undefined && p.teamId !== null && p.teamId !== '') {
+            playerCountByTeam.set(p.teamId, (playerCountByTeam.get(p.teamId) || 0) + 1);
+            nationalPlayerCountByTeam.set(p.teamId, (nationalPlayerCountByTeam.get(p.teamId) || 0) + 1);
+        }
+        if (p.nationalTeamId && p.nationalTeamId !== p.teamId) {
+            nationalPlayerCountByTeam.set(p.nationalTeamId, (nationalPlayerCountByTeam.get(p.nationalTeamId) || 0) + 1);
+        }
+    });
 
-                const regionIcon = regionKey === 'Favoriler' ? 'star' : (regionKey === 'En Son' ? 'clock' : 'map-pin');
-                const regionColor = regionKey === 'Favoriler' ? 'text-yellow-400' : (regionKey === 'En Son' ? 'text-blue-400' : 'text-scout-400');
+    (this.state.data.leagues || []).forEach(l => {
+        if (!leaguesByCountry.has(l.countryId)) leaguesByCountry.set(l.countryId, []);
+        leaguesByCountry.get(l.countryId).push(l);
+    });
 
-                const displayRegionMap = {
-                    'Favoriler': t('region_favorites'), 'En Son': t('region_recent'), 'Avrupa': t('region_europe'), 'Afrika': t('region_africa'),
-                    'Amerika': t('region_americas'), 'Asya': t('region_asia'), 'Okyanusya': t('region_oceania'), 'Diğer': t('region_other')
-                };
-                const displayRegion = displayRegionMap[regionKey] || regionKey;
+    (this.state.data.teams || []).forEach(t => {
+        if (t.type === 'national') {
+            if (!nationalTeamsByCountry.has(t.countryId)) nationalTeamsByCountry.set(t.countryId, []);
+            nationalTeamsByCountry.get(t.countryId).push(t);
+        } else if (t.type === 'youth') {
+            if (!youthTeamsByCountry.has(t.countryId)) youthTeamsByCountry.set(t.countryId, []);
+            youthTeamsByCountry.get(t.countryId).push(t);
+        } else {
+            if (!clubTeamsByLeague.has(t.leagueId)) clubTeamsByLeague.set(t.leagueId, []);
+            clubTeamsByLeague.get(t.leagueId).push(t);
+        }
+    });
 
-                const isExpanded = regionKey === 'Favoriler' || (regionKey === 'En Son' && regionCountries.length > 0);
+    return {
+        leaguesByCountry,
+        clubTeamsByLeague,
+        youthTeamsByCountry,
+        nationalTeamsByCountry,
+        playerCountByTeam,
+        nationalPlayerCountByTeam
+    };
+};
 
-                return `
-                    <div class="mb-6 bg-dark-950/30 p-5 rounded-2xl border border-dark-800 transition-all">
-                        <div class="flex items-center justify-between cursor-pointer group select-none" 
-                             onclick="
-                                const content = this.nextElementSibling;
-                                const isClosed = content.classList.contains('hidden');
-                                if(isClosed) {
-                                    content.classList.remove('hidden');
-                                    requestAnimationFrame(() => {
-                                        content.classList.remove('opacity-0', '-translate-y-4');
-                                        content.classList.add('opacity-100', 'translate-y-0');
-                                    });
-                                    this.querySelector('.chevron-icon').classList.remove('rotate-180');
-                                } else {
-                                    content.classList.remove('opacity-100', 'translate-y-0');
-                                    content.classList.add('opacity-0', '-translate-y-4');
-                                    setTimeout(() => {
-                                        content.classList.add('hidden');
-                                    }, 200);
-                                    this.querySelector('.chevron-icon').classList.add('rotate-180');
-                                }
-                             ">
-                            <h3 class="text-xl font-bold ${regionColor} flex items-center gap-2">
-                                <i data-lucide="${regionIcon}" class="${regionKey === 'Favoriler' ? 'fill-current' : ''} w-5 h-5"></i> ${displayRegion}
-                            </h3>
-                            <i data-lucide="chevron-up" class="chevron-icon w-5 h-5 text-slate-500 group-hover:text-white transition-transform duration-300 ease-in-out ${isExpanded ? '' : 'rotate-180'}"></i>
-                        </div>
-                        <div class="transition-all duration-200 ease-out transform origin-top ${isExpanded ? 'opacity-100 translate-y-0' : 'hidden opacity-0 -translate-y-4'}">
-                            ${regionKey === 'En Son' && regionCountries.length === 0
-                                ? `<div class="pt-4 text-xs text-slate-500 italic">${t('region_recent_empty')}</div>`
-                                : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">
-                                    ${regionCountries.map(country => {
-                    const leagues = this.state.data.leagues.filter(l => l.countryId === country.id);
-                    const countryCardId = regionKey === 'En Son' ? `db-recent-country-${country.id}` : `db-country-${country.id}`;
-                    return `
-                                    <div id="${countryCardId}" class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden hover-trigger relative">
-                                        <div class="bg-dark-950/50 p-4 border-b border-dark-800 flex items-center justify-between group">
-                                            <div class="flex items-center gap-3">
-                                                <!-- Ülke Bayrağı -->
-                                                <div class="w-8 h-6 overflow-hidden rounded shadow-sm flex items-center justify-center text-lg bg-dark-800">
-                                                    ${this.getLogoDisplayHTML(country.flag)}
-                                                </div>
-                                                <h3 class="text-lg font-bold text-white">${this.getCountryName(country)}</h3>
-                                                <button onclick="app.toggleFavorite(${country.id}, 'country')" class="p-1 hover:bg-dark-700 rounded transition-colors ${country.isFavorite ? 'text-yellow-400' : 'text-slate-600 hover:text-yellow-400'}" title="Favorilere Ekle/Çıkar">
-                                                    <i data-lucide="star" class="w-4 h-4 ${country.isFavorite ? 'fill-current' : ''}"></i>
-                                                </button>
-                                                <div class="edit-actions flex gap-1 ml-2">
-                                                    <button onclick="app.openEditCountryModal(${country.id})" class="p-1 hover:bg-dark-700 rounded text-slate-400 hover:text-white" title="${t('edit')}"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                    <button onclick="app.deleteCountry(${country.id})" class="p-1 hover:bg-red-900/30 rounded text-slate-400 hover:text-red-400" title="${t('delete')}"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                                                </div>
-                                            </div>
-                                            <button onclick="app.openAddLeagueModal(${country.id})" class="text-xs bg-dark-800 hover:bg-dark-700 text-slate-300 px-3 py-1.5 rounded-lg border border-dark-700 flex items-center gap-1"><i data-lucide="plus"></i> ${t('add_league')}</button>
-                                        </div>
-                                        <div class="p-4 grid grid-cols-1 gap-6">
-                                            <!-- KULÜP TAKIMLARI -->
-                                            <div>
-                                                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> Kulüp Takımları</h4>
-                                                <div class="grid grid-cols-1 gap-4">
-                                                    ${[...leagues].sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999)).map(league => {
-                        const teams = this.state.data.teams.filter(t => t.leagueId === league.id && t.type !== 'national');
-                        return `
-                                                    <div class="border border-dark-800 rounded-xl bg-dark-800/20 p-4 hover-trigger relative group/league"
-                                                         draggable="true" 
-                                                         ondragstart="app.handleLeagueDragStart(event, ${league.id})"
-                                                         ondragover="app.handleLeagueDragOver(event)"
-                                                         ondragleave="app.handleLeagueDragLeave(event)"
-                                                         ondrop="app.handleLeagueDrop(event, ${league.id})"
-                                                         ondragend="app.handleLeagueDragEnd(event)"
-                                                         data-league-id="${league.id}">
-                                                        
-                                                        <!-- Sürükle Bırak Tutamacı -->
-                                                        <div class="absolute top-1/2 right-0 -translate-y-1/2 text-slate-600 hover:text-scout-400 opacity-0 group-hover/league:opacity-100 transition-colors cursor-grab active:cursor-grabbing flex items-center justify-center z-10 p-1 pr-2">
-                                                            <i data-lucide="grip-vertical" class="w-5 h-5"></i>
-                                                        </div>
-
-                                                        <div class="flex items-center justify-between mb-3 mt-1">
-                                                            <div class="flex items-center gap-2 text-scout-400 font-semibold text-sm uppercase tracking-wider">
-                                                                <!-- Lig Logosu -->
-                                                                <div class="w-6 h-6 flex items-center justify-center">
-                                                                    ${this.getLogoDisplayHTML(league.logo)}
-                                                                </div> 
-                                                                ${league.name}
-                                                                <div class="edit-actions flex gap-1 ml-2">
-                                                                    <button onclick="app.openEditLeagueModal(${league.id})" class="p-1 hover:bg-dark-700 rounded text-slate-500 hover:text-white" title="${t('edit')}"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                                    <button onclick="app.deleteLeague(${league.id})" class="p-1 hover:bg-red-900/30 rounded text-slate-500 hover:text-red-400" title="${t('delete')}"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                                                                </div>
-                                                            </div>
-                                                            <button onclick="app.openAddTeamModal(${league.id})" class="text-[10px] bg-scout-500/10 hover:bg-scout-500/20 text-scout-400 px-2 py-1 rounded border border-scout-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> ${t('add_team')}</button>
-                                                        </div>
-                                                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                                                            ${(() => {
-                            const teamsWithCount = teams.map(team => ({
-                                team,
-                                playerCount: this.state.data.players.filter(p => p.teamId === team.id).length
-                            })).sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name));
-                            
-                            return teamsWithCount.map(({team, playerCount}) => `
-                                                                    <div class="relative group/team">
-                                                                        <div onclick="app.navigate('team-detail', ${team.id})" class="flex items-center gap-3 p-2 rounded-lg bg-dark-900 hover:bg-dark-800 cursor-pointer transition-colors border border-dark-800 hover:border-scout-500/30">
-                                                                            <!-- Takım Logosu -->
-                                                                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-lg relative overflow-hidden">
-                                                                                ${this.getLogoDisplayHTML(team.logo, "w-full h-full object-contain")}
-                                                                            </div>
-                                                                            <div class="flex flex-col min-w-0">
-                                                                                <span class="text-sm text-slate-300 group-hover:text-white truncate font-medium">${team.name}</span>
-                                                                                <span class="text-[10px] ${playerCount > 0 ? 'text-scout-400 font-bold' : 'text-slate-500'}">${playerCount} ${t('players_count')}</span>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="absolute top-1 right-1 hidden group-hover/team:flex gap-1 bg-dark-950 rounded-lg p-1 border border-dark-700 z-10">
-                                                                                <button onclick="app.openEditTeamModal(${team.id})" class="p-1 hover:text-white text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                                                <button onclick="app.deleteTeam(${team.id})" class="p-1 hover:text-red-400 text-slate-400"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                                                                        </div>
-                                                                    </div>
-                                                                `).join('');
-                        })()}
-                                                            ${teams.length === 0 ? `<span class="text-xs text-slate-600 p-2">${t('no_teams')}</span>` : ''}
-                                                        </div>
-                                                    </div>
-                                                `;
-                    }).join('')}
-                                                    ${leagues.length === 0 ? `<span class="text-xs text-slate-600">${t('no_leagues')}</span>` : ''}
-                                                </div>
-                                            </div>
-
-                                            <!-- GENÇLİK TAKIMLARI -->
-                                            <div>
-                                                <div class="flex items-center justify-between mb-3">
-                                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"><i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Gençlik Takımları</h4>
-                                                    <button onclick="app.openAddYouthTeamModal(${country.id})" class="text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Takım Ekle</button>
-                                                </div>
-                                                <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                                                    ${(() => {
-                            const youthTeams = this.state.data.teams.filter(t => t.countryId === country.id && t.type === 'youth');
-                            const youthTeamsWithCount = youthTeams.map(team => ({
-                                team,
-                                playerCount: this.state.data.players.filter(p => p.teamId === team.id).length
-                            })).sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name));
-                            
-                            return youthTeamsWithCount.map(({team, playerCount}) => `
-                                                                <div class="relative group/team">
-                                                                    <div onclick="app.navigate('team-detail', ${team.id})" class="flex items-center gap-3 p-2 rounded-lg bg-dark-900 hover:bg-dark-800 cursor-pointer transition-colors border border-dark-800 hover:border-emerald-500/30">
-                                                                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-lg relative overflow-hidden">
-                                                                            ${this.getLogoDisplayHTML(team.logo, "w-full h-full object-contain")}
-                                                                        </div>
-                                                                        <div class="flex flex-col min-w-0">
-                                                                            <span class="text-sm text-slate-300 group-hover:text-white truncate font-medium">${team.name}</span>
-                                                                            <span class="text-[10px] ${playerCount > 0 ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${playerCount} ${t('players_count')}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="absolute top-1 right-1 hidden group-hover/team:flex gap-1 bg-dark-950 rounded-lg p-1 border border-dark-700 z-10">
-                                                                            <button onclick="app.openEditTeamModal(${team.id})" class="p-1 hover:text-white text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                                            <button onclick="app.deleteTeam(${team.id})" class="p-1 hover:text-red-400 text-slate-400"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                                                                    </div>
-                                                                </div>
-                                                            `).join('') + (youthTeams.length === 0 ? `<span class="text-xs text-slate-600 p-2">Gençlik takımı yok.</span>` : '');
-                        })()}
-                                                </div>
-                                            </div>
-
-                                            <!-- MİLLİ TAKIMLAR -->
-                                            <div>
-                                                <div class="flex items-center justify-between mb-3">
-                                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Milli Takımlar</h4>
-                                                    <button onclick="app.openAddNationalTeamModal(${country.id})" class="text-[10px] bg-scout-500/10 hover:bg-scout-500/20 text-scout-400 px-2 py-1 rounded border border-scout-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Takım Ekle</button>
-                                                </div>
-                                                <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                                                    ${(() => {
-                            const nationalTeams = this.state.data.teams.filter(t => t.countryId === country.id && t.type === 'national');
-                            const nationalTeamsWithCount = nationalTeams.map(team => ({
-                                team,
-                                playerCount: this.state.data.players.filter(p => p.nationalTeamId === team.id || p.teamId === team.id).length
-                            })).sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name));
-                            
-                            return nationalTeamsWithCount.map(({team, playerCount}) => `
-                                                                <div class="relative group/team">
-                                                                    <div onclick="app.navigate('team-detail', ${team.id})" class="flex items-center gap-3 p-2 rounded-lg bg-dark-900 hover:bg-dark-800 cursor-pointer transition-colors border border-dark-800 hover:border-scout-500/30">
-                                                                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-lg relative overflow-hidden">
-                                                                            ${this.getLogoDisplayHTML(team.logo, "w-full h-full object-contain")}
-                                                                        </div>
-                                                                        <div class="flex flex-col min-w-0">
-                                                                            <span class="text-sm text-slate-300 group-hover:text-white truncate font-medium">${team.name}</span>
-                                                                            <span class="text-[10px] ${playerCount > 0 ? 'text-scout-400 font-bold' : 'text-slate-500'}">${playerCount} ${t('players_count')}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="absolute top-1 right-1 hidden group-hover/team:flex gap-1 bg-dark-950 rounded-lg p-1 border border-dark-700 z-10">
-                                                                            <button onclick="app.openEditTeamModal(${team.id})" class="p-1 hover:text-white text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                                            <button onclick="app.deleteTeam(${team.id})" class="p-1 hover:text-red-400 text-slate-400"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                                                                    </div>
-                                                                </div>
-                                                            `).join('') + (nationalTeams.length === 0 ? `<span class="text-xs text-slate-600 p-2">Milli takım yok.</span>` : '');
-                        })()}
-                                                </div>
-                                            </div>
-
-                                        </div>
-                                    </div>
-                                `;
-                }).join('')}
-                            </div>`}
-                        </div>
-                    </div>
-                `;
-                };
-
-                const searchBarHtml = `
-                    <div class="mb-4 mt-8 relative">
-                        <div class="relative">
-                            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
-                            <input type="text" oninput="app.filterDatabaseCountries(this.value)" placeholder="Ülke ara (Örn: İspanya, Türkiye)..." class="w-full bg-dark-900 border border-dark-800 rounded-xl pl-12 pr-4 py-3 text-white focus:border-scout-500 outline-none transition-colors shadow-sm">
-                        </div>
-                        <div id="db-search-dropdown" class="absolute top-full left-0 right-0 mt-2 bg-dark-900 border border-dark-800 rounded-xl shadow-xl z-50 hidden max-h-60 overflow-y-auto custom-scrollbar"></div>
-                        <p class="text-[11px] text-slate-500 mt-2 ml-1 flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i> Ülke sıralaması güncel Temmuz 2026 FIFA Dünya Sıralaması baz alınarak yapılmıştır.</p>
-                    </div>
-                `;
-
-                return renderRegion('Favoriler') + renderRegion('En Son') + searchBarHtml + ['Avrupa', 'Afrika', 'Amerika', 'Asya', 'Okyanusya', 'Diğer'].map(renderRegion).join('');
-            })()}
+ScoutApp.prototype._renderDatabaseTeamCard = function (team, playerCount, hoverBorderClass = 'hover:border-scout-500/30', countColorClass = 'text-scout-400') {
+    return `
+        <div class="relative group/team">
+            <div onclick="app.navigate('team-detail', ${team.id})" class="flex items-center gap-3 p-2 rounded-lg bg-dark-900 hover:bg-dark-800 cursor-pointer transition-colors border border-dark-800 ${hoverBorderClass}">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-lg relative overflow-hidden">
+                    ${this.getLogoDisplayHTML(team.logo, "w-full h-full object-contain")}
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-sm text-slate-300 group-hover:text-white truncate font-medium">${team.name}</span>
+                    <span class="text-[10px] ${playerCount > 0 ? `${countColorClass} font-bold` : 'text-slate-500'}">${playerCount} ${t('players_count')}</span>
+                </div>
+            </div>
+            <div class="absolute top-1 right-1 hidden group-hover/team:flex gap-1 bg-dark-950 rounded-lg p-1 border border-dark-700 z-10">
+                <button onclick="app.openEditTeamModal(${team.id})" class="p-1 hover:text-white text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                <button onclick="app.deleteTeam(${team.id})" class="p-1 hover:text-red-400 text-slate-400"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            </div>
         </div>
     `;
-    setTimeout(() => { if (typeof lucide !== 'undefined') lucide.createIcons(); }, 10);
+};
+
+ScoutApp.prototype._renderDatabaseCountryCard = function (country, regionKey, indexes) {
+    const leagues = indexes.leaguesByCountry.get(country.id) || [];
+    const sortedLeagues = [...leagues].sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+    const youthTeams = indexes.youthTeamsByCountry.get(country.id) || [];
+    const nationalTeams = indexes.nationalTeamsByCountry.get(country.id) || [];
+    const countryCardId = regionKey === 'En Son' ? `db-recent-country-${country.id}` : `db-country-${country.id}`;
+
+    const leaguesHtml = sortedLeagues.map(league => {
+        const teams = indexes.clubTeamsByLeague.get(league.id) || [];
+        const teamsWithCount = teams
+            .map(team => ({ team, playerCount: indexes.playerCountByTeam.get(team.id) || 0 }))
+            .sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name));
+
+        return `
+            <div class="border border-dark-800 rounded-xl bg-dark-800/20 p-4 hover-trigger relative group/league"
+                 draggable="true" 
+                 ondragstart="app.handleLeagueDragStart(event, ${league.id})"
+                 ondragover="app.handleLeagueDragOver(event)"
+                 ondragleave="app.handleLeagueDragLeave(event)"
+                 ondrop="app.handleLeagueDrop(event, ${league.id})"
+                 ondragend="app.handleLeagueDragEnd(event)"
+                 data-league-id="${league.id}">
+                <div class="absolute top-1/2 right-0 -translate-y-1/2 text-slate-600 hover:text-scout-400 opacity-0 group-hover/league:opacity-100 transition-colors cursor-grab active:cursor-grabbing flex items-center justify-center z-10 p-1 pr-2">
+                    <i data-lucide="grip-vertical" class="w-5 h-5"></i>
+                </div>
+                <div class="flex items-center justify-between mb-3 mt-1">
+                    <div class="flex items-center gap-2 text-scout-400 font-semibold text-sm uppercase tracking-wider">
+                        <div class="w-6 h-6 flex items-center justify-center">
+                            ${this.getLogoDisplayHTML(league.logo)}
+                        </div> 
+                        ${league.name}
+                        <div class="edit-actions flex gap-1 ml-2">
+                            <button onclick="app.openEditLeagueModal(${league.id})" class="p-1 hover:bg-dark-700 rounded text-slate-500 hover:text-white" title="${t('edit')}"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                            <button onclick="app.deleteLeague(${league.id})" class="p-1 hover:bg-red-900/30 rounded text-slate-500 hover:text-red-400" title="${t('delete')}"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                        </div>
+                    </div>
+                    <button onclick="app.openAddTeamModal(${league.id})" class="text-[10px] bg-scout-500/10 hover:bg-scout-500/20 text-scout-400 px-2 py-1 rounded border border-scout-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> ${t('add_team')}</button>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                    ${teamsWithCount.map(({ team, playerCount }) => this._renderDatabaseTeamCard(team, playerCount)).join('')}
+                    ${teams.length === 0 ? `<span class="text-xs text-slate-600 p-2">${t('no_teams')}</span>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const youthTeamsHtml = youthTeams
+        .map(team => ({ team, playerCount: indexes.playerCountByTeam.get(team.id) || 0 }))
+        .sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name))
+        .map(({ team, playerCount }) => this._renderDatabaseTeamCard(team, playerCount, 'hover:border-emerald-500/30', 'text-emerald-400'))
+        .join('') + (youthTeams.length === 0 ? `<span class="text-xs text-slate-600 p-2">Gençlik takımı yok.</span>` : '');
+
+    const nationalTeamsHtml = nationalTeams
+        .map(team => ({ team, playerCount: indexes.nationalPlayerCountByTeam.get(team.id) || 0 }))
+        .sort((a, b) => b.playerCount - a.playerCount || a.team.name.localeCompare(b.team.name))
+        .map(({ team, playerCount }) => this._renderDatabaseTeamCard(team, playerCount))
+        .join('') + (nationalTeams.length === 0 ? `<span class="text-xs text-slate-600 p-2">Milli takım yok.</span>` : '');
+
+    return `
+        <div id="${countryCardId}" class="bg-dark-900 border border-dark-800 rounded-2xl overflow-hidden hover-trigger relative">
+            <div class="bg-dark-950/50 p-4 border-b border-dark-800 flex items-center justify-between group">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-6 overflow-hidden rounded shadow-sm flex items-center justify-center text-lg bg-dark-800">
+                        ${this.getLogoDisplayHTML(country.flag)}
+                    </div>
+                    <h3 class="text-lg font-bold text-white">${this.getCountryName(country)}</h3>
+                    <button onclick="app.toggleFavorite(${country.id}, 'country')" class="p-1 hover:bg-dark-700 rounded transition-colors ${country.isFavorite ? 'text-yellow-400' : 'text-slate-600 hover:text-yellow-400'}" title="Favorilere Ekle/Çıkar">
+                        <i data-lucide="star" class="w-4 h-4 ${country.isFavorite ? 'fill-current' : ''}"></i>
+                    </button>
+                    <div class="edit-actions flex gap-1 ml-2">
+                        <button onclick="app.openEditCountryModal(${country.id})" class="p-1 hover:bg-dark-700 rounded text-slate-400 hover:text-white" title="${t('edit')}"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                        <button onclick="app.deleteCountry(${country.id})" class="p-1 hover:bg-red-900/30 rounded text-slate-400 hover:text-red-400" title="${t('delete')}"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                    </div>
+                </div>
+                <button onclick="app.openAddLeagueModal(${country.id})" class="text-xs bg-dark-800 hover:bg-dark-700 text-slate-300 px-3 py-1.5 rounded-lg border border-dark-700 flex items-center gap-1"><i data-lucide="plus"></i> ${t('add_league')}</button>
+            </div>
+            <div class="p-4 grid grid-cols-1 gap-6">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> Kulüp Takımları</h4>
+                    <div class="grid grid-cols-1 gap-4">
+                        ${leaguesHtml}
+                        ${leagues.length === 0 ? `<span class="text-xs text-slate-600">${t('no_leagues')}</span>` : ''}
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"><i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Gençlik Takımları</h4>
+                        <button onclick="app.openAddYouthTeamModal(${country.id})" class="text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Takım Ekle</button>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                        ${youthTeamsHtml}
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Milli Takımlar</h4>
+                        <button onclick="app.openAddNationalTeamModal(${country.id})" class="text-[10px] bg-scout-500/10 hover:bg-scout-500/20 text-scout-400 px-2 py-1 rounded border border-scout-500/20 transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Takım Ekle</button>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                        ${nationalTeamsHtml}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+};
+
+ScoutApp.prototype.hydrateDatabaseRegion = function (contentEl, regionKey) {
+    if (!contentEl || contentEl.dataset.hydrated === '1') return;
+    const cache = this._dbRegionCache && this._dbRegionCache[regionKey];
+    if (!cache) return;
+    contentEl.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">${cache.countries.map(country => this._renderDatabaseCountryCard(country, regionKey, cache.indexes)).join('')}</div>`;
+    contentEl.dataset.hydrated = '1';
+    if (this.refreshIcons) this.refreshIcons(contentEl);
+    else if (typeof lucide !== 'undefined') lucide.createIcons({ root: contentEl });
+};
+
+ScoutApp.prototype.toggleDatabaseRegion = function (headerEl, regionKey, forceOpen = false) {
+    const content = headerEl ? headerEl.nextElementSibling : null;
+    if (!content) return;
+    const isClosed = content.classList.contains('hidden');
+    if (!isClosed && forceOpen) return;
+
+    const chevron = headerEl.querySelector('.chevron-icon');
+    if (isClosed) {
+        this.hydrateDatabaseRegion(content, regionKey);
+        content.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            content.classList.remove('opacity-0', '-translate-y-4');
+            content.classList.add('opacity-100', 'translate-y-0');
+        });
+        if (chevron) chevron.classList.remove('rotate-180');
+    } else {
+        content.classList.remove('opacity-100', 'translate-y-0');
+        content.classList.add('opacity-0', '-translate-y-4');
+        setTimeout(() => {
+            content.classList.add('hidden');
+        }, 200);
+        if (chevron) chevron.classList.add('rotate-180');
+    }
+};
+
+ScoutApp.prototype.renderDatabase = function (c, skipAnimation = false) {
+    const fifaRankings = [
+        ["İspanya", "Spain"], ["Fransa", "France"], ["İngiltere", "England"], ["Portekiz", "Portugal"], ["Belçika", "Belgium"],
+        ["Hollanda", "Netherlands"], ["Almanya", "Germany"], ["Hırvatistan", "Croatia"], ["İsviçre", "Switzerland"], ["İtalya", "Italy"],
+        ["Norveç", "Norway"], ["Danimarka", "Denmark"], ["Avusturya", "Austria"], ["Türkiye", "Turkey"], ["Ukrayna", "Ukraine"],
+        ["Rusya", "Russia"], ["Polonya", "Poland"], ["İsveç", "Sweden"], ["Galler", "Wales"], ["Macaristan", "Hungary"],
+        ["Sırbistan", "Serbia"], ["İskoçya", "Scotland"], ["Slovakya", "Slovakia"], ["Yunanistan", "Greece"], ["Çekya", "Czechia"],
+        ["Romanya", "Romania"], ["İrlanda", "Republic of Ireland", "Ireland"], ["Slovenya", "Slovenia"], ["Bosna-Hersek", "Bosnia and Herzegovina", "Bosnia"], ["Arnavutluk", "Albania"],
+        ["Kuzey Makedonya", "North Macedonia"], ["Kuzey İrlanda", "Northern Ireland"], ["Gürcistan", "Georgia"], ["İzlanda", "Iceland"], ["Finlandiya", "Finland"],
+        ["Kosova", "Kosovo"], ["Karadağ", "Montenegro"], ["Bulgaristan", "Bulgaria"], ["Belarus"], ["Lüksemburg", "Luxembourg"],
+        ["Ermenistan", "Armenia"], ["Kazakistan", "Kazakhstan"], ["Faroe Adaları", "Faroe Islands"], ["Kıbrıs", "Cyprus"], ["Azerbaycan", "Azerbaijan"],
+        ["Estonya", "Estonia"], ["Letonya", "Latvia"], ["Litvanya", "Lithuania"], ["Moldova"], ["Malta"], ["Andorra"],
+        ["Cebelitarık", "Gibraltar"], ["Lihtenştayn", "Liechtenstein"], ["San Marino"]
+    ];
+    const fifaRankMap = new Map();
+    fifaRankings.forEach((aliases, idx) => {
+        aliases.forEach(name => fifaRankMap.set(name, idx));
+    });
+
+    const getFifaIdx = (country) => {
+        if (fifaRankMap.has(country.name)) return fifaRankMap.get(country.name);
+        if (country.nameEn && fifaRankMap.has(country.nameEn)) return fifaRankMap.get(country.nameEn);
+        const localized = this.getCountryName(country);
+        if (fifaRankMap.has(localized)) return fifaRankMap.get(localized);
+        return -1;
+    };
+
+    const sortFn = (a, b) => {
+        const idxA = getFifaIdx(a);
+        const idxB = getFifaIdx(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return this.getCountryName(a).localeCompare(this.getCountryName(b));
+    };
+
+    const indexes = this._buildDatabaseIndexes();
+    this._dbRegionCache = {};
+
+    const renderRegion = (regionKey) => {
+        let regionCountries;
+        if (regionKey === 'Favoriler') {
+            regionCountries = (this.state.data.countries || []).filter(co => co.isFavorite);
+        } else if (regionKey === 'En Son') {
+            regionCountries = this.state.lastModifiedCountryId
+                ? (this.state.data.countries || []).filter(co => co.id == this.state.lastModifiedCountryId)
+                : [];
+        } else {
+            regionCountries = (this.state.data.countries || []).filter(co => co.region === regionKey);
+        }
+
+        if (regionCountries.length === 0 && regionKey !== 'En Son') return '';
+
+        regionCountries = [...regionCountries].sort(sortFn);
+        this._dbRegionCache[regionKey] = { countries: regionCountries, indexes };
+
+        const regionIcon = regionKey === 'Favoriler' ? 'star' : (regionKey === 'En Son' ? 'clock' : 'map-pin');
+        const regionColor = regionKey === 'Favoriler' ? 'text-yellow-400' : (regionKey === 'En Son' ? 'text-blue-400' : 'text-scout-400');
+
+        const displayRegionMap = {
+            'Favoriler': t('region_favorites'), 'En Son': t('region_recent'), 'Avrupa': t('region_europe'), 'Afrika': t('region_africa'),
+            'Amerika': t('region_americas'), 'Asya': t('region_asia'), 'Okyanusya': t('region_oceania'), 'Diğer': t('region_other')
+        };
+        const displayRegion = displayRegionMap[regionKey] || regionKey;
+
+        const isExpanded = regionKey === 'Favoriler' || (regionKey === 'En Son' && regionCountries.length > 0);
+        const bodyHtml = regionKey === 'En Son' && regionCountries.length === 0
+            ? `<div class="pt-4 text-xs text-slate-500 italic">${t('region_recent_empty')}</div>`
+            : (isExpanded
+                ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">${regionCountries.map(country => this._renderDatabaseCountryCard(country, regionKey, indexes)).join('')}</div>`
+                : '');
+
+        return `
+            <div class="mb-6 bg-dark-950/30 p-5 rounded-2xl border border-dark-800 transition-all" data-db-region="${regionKey}">
+                <div class="flex items-center justify-between cursor-pointer group select-none" 
+                     onclick="app.toggleDatabaseRegion(this, '${regionKey}')">
+                    <h3 class="text-xl font-bold ${regionColor} flex items-center gap-2">
+                        <i data-lucide="${regionIcon}" class="${regionKey === 'Favoriler' ? 'fill-current' : ''} w-5 h-5"></i> ${displayRegion}
+                    </h3>
+                    <i data-lucide="chevron-up" class="chevron-icon w-5 h-5 text-slate-500 group-hover:text-white transition-transform duration-300 ease-in-out ${isExpanded ? '' : 'rotate-180'}"></i>
+                </div>
+                <div class="transition-all duration-200 ease-out transform origin-top ${isExpanded ? 'opacity-100 translate-y-0' : 'hidden opacity-0 -translate-y-4'}" data-hydrated="${isExpanded || (regionKey === 'En Son' && regionCountries.length === 0) ? '1' : '0'}">
+                    ${bodyHtml}
+                </div>
+            </div>
+        `;
+    };
+
+    const searchBarHtml = `
+        <div class="mb-4 mt-8 relative">
+            <div class="relative">
+                <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                <input type="text" oninput="app.filterDatabaseCountries(this.value)" placeholder="Ülke ara (Örn: İspanya, Türkiye)..." class="w-full bg-dark-900 border border-dark-800 rounded-xl pl-12 pr-4 py-3 text-white focus:border-scout-500 outline-none transition-colors shadow-sm">
+            </div>
+            <div id="db-search-dropdown" class="absolute top-full left-0 right-0 mt-2 bg-dark-900 border border-dark-800 rounded-xl shadow-xl z-50 hidden max-h-60 overflow-y-auto custom-scrollbar"></div>
+            <p class="text-[11px] text-slate-500 mt-2 ml-1 flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i> Ülke sıralaması güncel Temmuz 2026 FIFA Dünya Sıralaması baz alınarak yapılmıştır.</p>
+        </div>
+    `;
+
+    c.innerHTML = `
+        <div class="space-y-6 ${skipAnimation ? '' : 'fade-in'} max-w-5xl mx-auto">
+            ${(this.state.data.countries || []).length === 0 ?
+            `<div class="text-center py-12 border-2 border-dashed border-dark-800 rounded-2xl text-slate-500">${t('db_empty')}</div>` : ''}
+            ${renderRegion('Favoriler') + renderRegion('En Son') + searchBarHtml + ['Avrupa', 'Afrika', 'Amerika', 'Asya', 'Okyanusya', 'Diğer'].map(renderRegion).join('')}
+        </div>
+    `;
+    if (this.refreshIcons) this.refreshIcons(c);
+    else if (typeof lucide !== 'undefined') lucide.createIcons({ root: c });
 };
 
 ScoutApp.prototype.renderTeamDetail = function (c, teamId) {
@@ -997,6 +1034,7 @@ ScoutApp.prototype.handleLeagueDragEnd = function(e) {
 };
 
 ScoutApp.prototype.filterDatabaseCountries = function(term) {
+    if (this._dbSearchTimer) clearTimeout(this._dbSearchTimer);
     const lowerTerm = term.toLowerCase().trim();
     const dropdown = document.getElementById('db-search-dropdown');
     
@@ -1008,39 +1046,57 @@ ScoutApp.prototype.filterDatabaseCountries = function(term) {
         return;
     }
 
-    const matches = this.state.data.countries.filter(c => c.name.toLowerCase().includes(lowerTerm));
-    
-    if (matches.length === 0) {
-        dropdown.innerHTML = '<div class="p-4 text-sm text-slate-500 text-center">Sonuç bulunamadı.</div>';
-        dropdown.classList.remove('hidden');
-        return;
-    }
+    this._dbSearchTimer = setTimeout(() => {
+        const matches = [];
+        for (const c of (this.state.data.countries || [])) {
+            const nameMatch = c.name && c.name.toLowerCase().includes(lowerTerm);
+            const enMatch = c.nameEn && c.nameEn.toLowerCase().includes(lowerTerm);
+            const locMatch = this.getCountryName(c).toLowerCase().includes(lowerTerm);
+            if (nameMatch || enMatch || locMatch) {
+                matches.push(c);
+                if (matches.length >= 25) break;
+            }
+        }
 
-    let html = '';
-    matches.forEach(country => {
-        html += `
+        if (matches.length === 0) {
+            dropdown.innerHTML = '<div class="p-4 text-sm text-slate-500 text-center">Sonuç bulunamadı.</div>';
+            dropdown.classList.remove('hidden');
+            return;
+        }
+
+        const html = matches.map(country => `
             <div onclick="app.scrollToDatabaseCountry(${country.id})" class="p-3 hover:bg-dark-800 cursor-pointer flex items-center gap-3 transition-colors border-b border-dark-800 last:border-0">
                 <div class="w-6 h-4 overflow-hidden rounded shadow-sm flex items-center justify-center text-xs bg-dark-800">
                     ${this.getLogoDisplayHTML(country.flag)}
                 </div>
                 <span class="text-sm text-slate-300 font-medium">${this.getCountryName(country)}</span>
             </div>
-        `;
-    });
-    
-    dropdown.innerHTML = html;
-    dropdown.classList.remove('hidden');
+        `).join('');
+
+        dropdown.innerHTML = html;
+        dropdown.classList.remove('hidden');
+    }, 120);
 };
 
 ScoutApp.prototype.scrollToDatabaseCountry = function(countryId) {
     const dropdown = document.getElementById('db-search-dropdown');
     if (dropdown) dropdown.classList.add('hidden');
-    
-    const block = document.getElementById(`db-country-${countryId}`);
+
+    let block = document.getElementById(`db-country-${countryId}`);
+    if (!block) {
+        const country = (this.state.data.countries || []).find(c => c.id == countryId);
+        const regionKey = country ? (country.region || 'Diğer') : null;
+        if (regionKey) {
+            const regionWrap = document.querySelector(`[data-db-region="${regionKey}"]`);
+            if (regionWrap) {
+                this.toggleDatabaseRegion(regionWrap.firstElementChild, regionKey, true);
+                block = document.getElementById(`db-country-${countryId}`);
+            }
+        }
+    }
+
     if (block) {
         block.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        
-        // Add a highlight animation
         block.classList.add('ring-2', 'ring-scout-500', 'ring-offset-4', 'ring-offset-dark-950', 'transition-all', 'duration-500');
         setTimeout(() => {
             block.classList.remove('ring-2', 'ring-scout-500', 'ring-offset-4', 'ring-offset-dark-950');

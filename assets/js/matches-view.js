@@ -710,6 +710,8 @@ ScoutApp.prototype.deleteMatch = function(id) {
 
 ScoutApp.prototype.updateMatchCountdowns = function() {
     const timers = document.querySelectorAll('.match-countdown');
+    if (timers.length === 0) return;
+
     const now = new Date().getTime();
     
     timers.forEach(el => {
@@ -752,8 +754,8 @@ ScoutApp.prototype.updateMatchCountdowns = function() {
         
         el.className = `match-countdown flex items-center gap-1.5 text-[10px] uppercase font-black px-2 py-1 rounded-md border shadow-sm transition-all ${classes}`;
         el.innerHTML = `<i data-lucide="${icon}" class="w-3.5 h-3.5"></i> <span>${txt}</span>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ root: el });
     });
-    lucide.createIcons();
     
     // Uygulama globalinde timer yoksa başlat (her dakika)
     if (!window.matchesTimerInterval) {

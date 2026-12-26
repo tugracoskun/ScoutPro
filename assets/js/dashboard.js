@@ -157,9 +157,15 @@ ScoutApp.prototype.renderDashboard = function(c) {
                 const isEn = window.getLang && window.getLang() === 'en';
                 const sortedWl = [...watchlist].sort((a, b) => b.id - a.id);
 
-                // Her kart için veri hazırla
+                // Her kart için veri hazırla (O(M + W))
+                const matchByTargetId = new Map();
+                (this.state.data.matches || []).forEach(m => {
+                    if (m.targetPlayerId && !matchByTargetId.has(String(m.targetPlayerId))) {
+                        matchByTargetId.set(String(m.targetPlayerId), m);
+                    }
+                });
                 const cardsData = sortedWl.map(w => {
-                    const assignedMatch = (this.state.data.matches || []).find(m => String(m.targetPlayerId) === String(w.id));
+                    const assignedMatch = matchByTargetId.get(String(w.id));
                     const teamName = this.getTeamName(w.teamId) || '-';
                     const matchDisplay = assignedMatch ? this.getMatchDisplay(assignedMatch) : null;
                     return { w, teamName, matchDisplay };
@@ -294,7 +300,7 @@ ScoutApp.prototype.renderDashboard = function(c) {
     // Lucide ikonlarını yeniden oluştur
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
         setTimeout(() => {
-            window.lucide.createIcons();
+            window.lucide.createIcons({ root: c });
         }, 10);
     }
 
@@ -322,9 +328,15 @@ ScoutApp.prototype.renderDashboard = function(c) {
             if (counter) counter.innerText = `${idx + 1} / ${sortedWl.length}`;
         };
 
-        // cardsData oluştur
+        // cardsData oluştur (O(M + W))
+        const matchByTargetId = new Map();
+        (this.state.data.matches || []).forEach(m => {
+            if (m.targetPlayerId && !matchByTargetId.has(String(m.targetPlayerId))) {
+                matchByTargetId.set(String(m.targetPlayerId), m);
+            }
+        });
         const cardsData = sortedWl.map(w => {
-            const assignedMatch = (this.state.data.matches || []).find(m => String(m.targetPlayerId) === String(w.id));
+            const assignedMatch = matchByTargetId.get(String(w.id));
             return {
                 w,
                 teamName: this.getTeamName(w.teamId) || '-',
@@ -1143,13 +1155,19 @@ ScoutApp.prototype.renderStatistics = function(c) {
     
     setTimeout(() => {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
+            window.lucide.createIcons({ root: c });
         }
         this.initDashboardCharts();
 
         // Remove old Map initialization logic that calculated mapData
         if (window.jsVectorMap) {
-            new jsVectorMap({
+            if (this.worldMapInstance) {
+                try { this.worldMapInstance.destroy(); } catch (e) {}
+                this.worldMapInstance = null;
+            }
+            const mapEl = document.getElementById('statistics-world-map');
+            if (mapEl) mapEl.innerHTML = '';
+            this.worldMapInstance = new jsVectorMap({
                 selector: '#statistics-world-map',
                 map: 'world',
                 backgroundColor: 'transparent',
@@ -1651,7 +1669,12 @@ ScoutApp.prototype.initDashboardCharts = function() {
             };
             const colors = activePositions.map(([pos, _]) => posColors[pos] || '#94a3b8');
 
-            const posChart = new ApexCharts(posChartEl, {
+            if (this.posChartInstance) {
+                try { this.posChartInstance.destroy(); } catch (e) {}
+                this.posChartInstance = null;
+            }
+            posChartEl.innerHTML = '';
+            this.posChartInstance = new ApexCharts(posChartEl, {
                 series: series,
                 chart: {
                     type: 'donut',
@@ -1738,7 +1761,7 @@ ScoutApp.prototype.initDashboardCharts = function() {
                     }
                 }]
             });
-            posChart.render();
+            this.posChartInstance.render();
         }
     }
 
@@ -2008,7 +2031,7 @@ ScoutApp.prototype.selectAnnualActivityYear = function(year) {
     if (wrapper) {
         wrapper.innerHTML = this.generateActivityGraphHTML(true);
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
+            window.lucide.createIcons({ root: wrapper });
         }
     }
 };

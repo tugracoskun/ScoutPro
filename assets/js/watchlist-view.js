@@ -1,6 +1,6 @@
 // --- ADAY HAVUZU (WATCHLIST) MODÜLÜ & ÖZEL LİSTELER ---
 
-ScoutApp.prototype.getWatchlistLists = function() {
+ScoutApp.prototype.getWatchlistLists = function () {
     if (!this.state.data.watchlistLists || !Array.isArray(this.state.data.watchlistLists) || this.state.data.watchlistLists.length === 0) {
         this.state.data.watchlistLists = [
             { id: 'milli', name: 'Milli Oyuncular', icon: 'flag', color: 'red', isBuiltin: true },
@@ -13,7 +13,7 @@ ScoutApp.prototype.getWatchlistLists = function() {
     return this.state.data.watchlistLists;
 };
 
-ScoutApp.prototype.getListColorTheme = function(color) {
+ScoutApp.prototype.getListColorTheme = function (color) {
     const themes = {
         red: { dot: 'bg-red-500', text: 'text-red-400', badge: 'bg-red-500/10 border-red-500/20 text-red-400' },
         emerald: { dot: 'bg-emerald-500', text: 'text-emerald-400', badge: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' },
@@ -28,7 +28,7 @@ ScoutApp.prototype.getListColorTheme = function(color) {
     return themes[color] || themes.blue;
 };
 
-ScoutApp.prototype.getWatchlistAvailableIcons = function() {
+ScoutApp.prototype.getWatchlistAvailableIcons = function () {
     return [
         { val: 'flag', label: 'Bayrak' },
         { val: 'sparkles', label: 'Genç Yetenek' },
@@ -45,7 +45,7 @@ ScoutApp.prototype.getWatchlistAvailableIcons = function() {
     ];
 };
 
-ScoutApp.prototype.getWatchlistAvailableColors = function() {
+ScoutApp.prototype.getWatchlistAvailableColors = function () {
     return [
         { val: 'red', label: 'Kırmızı' },
         { val: 'emerald', label: 'Yeşil' },
@@ -59,10 +59,10 @@ ScoutApp.prototype.getWatchlistAvailableColors = function() {
     ];
 };
 
-ScoutApp.prototype.selectWatchlistIcon = function(targetInputId, iconVal, activeColor = 'scout') {
+ScoutApp.prototype.selectWatchlistIcon = function (targetInputId, iconVal, activeColor = 'scout') {
     const input = document.getElementById(targetInputId);
     if (input) input.value = iconVal;
-    
+
     const container = document.getElementById(`container-${targetInputId}`);
     if (container) {
         const activeClass = activeColor === 'amber'
@@ -75,7 +75,7 @@ ScoutApp.prototype.selectWatchlistIcon = function(targetInputId, iconVal, active
     }
 };
 
-ScoutApp.prototype.selectWatchlistColor = function(targetInputId, colorVal) {
+ScoutApp.prototype.selectWatchlistColor = function (targetInputId, colorVal) {
     const input = document.getElementById(targetInputId);
     if (input) input.value = colorVal;
 
@@ -88,7 +88,7 @@ ScoutApp.prototype.selectWatchlistColor = function(targetInputId, colorVal) {
     }
 };
 
-ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
+ScoutApp.prototype.renderWatchlist = function (c, skipAnimation = false) {
     // Filtre state kontrolü
     if (!this.state.wlFilter) {
         this.state.wlFilter = { search: '', category: 'All', sort: 'newest', favoritesOnly: false, listId: 'all' };
@@ -119,14 +119,14 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
     // 2. Arama Filtresi
     if (filter.search) {
         const q = filter.search.toLowerCase();
-        filtered = filtered.filter(w => 
-            w.name.toLowerCase().includes(q) || 
+        filtered = filtered.filter(w =>
+            w.name.toLowerCase().includes(q) ||
             (w.notes && w.notes.toLowerCase().includes(q)) ||
             (w.nationalTeam && w.nationalTeam.toLowerCase().includes(q)) ||
             (w.source && w.source.toLowerCase().includes(q))
         );
     }
-    
+
     // 3. Mevki Kategori Filtresi
     if (filter.category !== 'All') {
         filtered = filtered.filter(w => {
@@ -150,37 +150,51 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
     else if (filter.sort === 'az') filtered.sort((a, b) => a.name.localeCompare(b.name));
     else if (filter.sort === 'za') filtered.sort((a, b) => b.name.localeCompare(a.name));
 
-    const allTeamsRaw = this.state.data.teams.map(t => ({ val: t.id, txt: this.getTeamName(t.id) }));
-    const countryNames = (this.state.data.countries || []).map(c => c.name.toLowerCase());
-    
-    const isNationalTeam = (name) => {
-        const n = name.toLowerCase();
-        if (n.match(/\bu(15|16|17|18|19|20|21|23)\b/)) return true;
-        if (n.includes(' milli') || n.includes(' national')) return true;
-        return countryNames.some(c => n === c || n.startsWith(c + ' '));
+    const countriesById = new Map((this.state.data.countries || []).map(co => [co.id, co]));
+    const teamNameMap = new Map();
+    const resolveTeamName = (teamObjOrId) => {
+        const isObj = teamObjOrId && typeof teamObjOrId === 'object';
+        const id = isObj ? teamObjOrId.id : teamObjOrId;
+        if (!id && !isObj) return 'Bilinmiyor';
+        if (id && teamNameMap.has(id)) return teamNameMap.get(id);
+        const t = isObj ? teamObjOrId : (this.state.data.teams || []).find(team => team.id == id);
+        if (!t) return 'Bilinmiyor';
+        let name = t.name;
+        if (t.type === 'national' && t.countryId) {
+            const co = countriesById.get(t.countryId);
+            if (co) name = `${this.getCountryName(co)} ${t.name}`;
+        }
+        teamNameMap.set(t.id, name);
+        return name;
     };
 
-    const clubTeams = allTeamsRaw.filter(t => !isNationalTeam(t.txt));
-    const nationalTeams = allTeamsRaw.filter(t => isNationalTeam(t.txt)).sort((a, b) => a.txt.localeCompare(b.txt));
-    
+    const clubTeams = [];
+    const nationalTeams = [];
+    (this.state.data.teams || []).forEach(t => {
+        const txt = resolveTeamName(t);
+        const opt = { val: t.id, txt };
+        if (t.type === 'national' || /\bu(15|16|17|18|19|20|21|23)\b/i.test(txt) || txt.toLowerCase().includes(' milli') || txt.toLowerCase().includes(' national')) {
+            nationalTeams.push(opt);
+        } else {
+            clubTeams.push(opt);
+        }
+    });
+    nationalTeams.sort((a, b) => a.txt.localeCompare(b.txt));
+
     const allTeams = clubTeams;
     const totalCount = allCandidates.length;
     const favBtnClass = filter.favoritesOnly ? "bg-red-500 text-white border-red-500 shadow-lg shadow-red-500/20" : "bg-dark-900 text-slate-400 border-dark-700 hover:text-white";
 
-    // Her listenin sayı hesabını yapalım
-    const getListCount = (listId) => {
-        if (listId === 'all') return totalCount;
-        if (listId === 'milli') {
-            return allCandidates.filter(w => {
-                const listIds = w.listIds || (w.listId ? [w.listId] : []);
-                return listIds.includes('milli') || w.listId === 'milli' || Boolean(w.nationalTeam && w.nationalTeam.trim().length > 0);
-            }).length;
-        }
-        return allCandidates.filter(w => {
-            const listIds = w.listIds || (w.listId ? [w.listId] : []);
-            return listIds.includes(listId) || w.listId === listId;
-        }).length;
-    };
+    // Tüm listelerin sayısını tek geçişte hesapla
+    const listCountMap = new Map();
+    allCandidates.forEach(w => {
+        const listIds = w.listIds || (w.listId ? [w.listId] : []);
+        const seen = new Set(listIds);
+        if (w.listId) seen.add(w.listId);
+        if (w.nationalTeam && w.nationalTeam.trim().length > 0) seen.add('milli');
+        seen.forEach(lid => listCountMap.set(lid, (listCountMap.get(lid) || 0) + 1));
+    });
+    const getListCount = (listId) => (listId === 'all' ? totalCount : (listCountMap.get(listId) || 0));
 
     c.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-6 ${skipAnimation ? '' : 'fade-in'} pb-20">
@@ -198,10 +212,10 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
 
                     <!-- ÖZEL LİSTELER -->
                     ${availableLists.map(list => {
-                        const count = getListCount(list.id);
-                        const isActive = filter.listId === list.id;
-                        const theme = this.getListColorTheme(list.color);
-                        return `
+        const count = getListCount(list.id);
+        const isActive = filter.listId === list.id;
+        const theme = this.getListColorTheme(list.color);
+        return `
                             <button onclick="app.filterWatchlist('listId', '${list.id}')" 
                                 class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${isActive ? 'bg-dark-800 border border-dark-700 text-white shadow-sm' : 'text-slate-400 hover:text-white hover:bg-dark-800/40'}">
                                 <span class="w-2 h-2 rounded-full ${theme.dot}"></span>
@@ -209,7 +223,7 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                                 <span class="px-1.5 py-0.2 rounded-md text-[10px] font-bold ${isActive ? 'bg-dark-950 text-slate-200' : 'bg-dark-950 text-slate-500'}">${count}</span>
                             </button>
                         `;
-                    }).join('')}
+    }).join('')}
                 </div>
 
                 <!-- YENİ LİSTE (+) VE DÜZENLE (KALEM) AKSİYONLARI -->
@@ -245,7 +259,7 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 ${this.createInput('wl-age', t('age'), '18', 'number', '', '', 40)}
-                                ${this.createSelect('wl-pos', t('position'), POSITIONS.map(p=>({val:p, txt:tPos(p)})), '', '')}
+                                ${this.createSelect('wl-pos', t('position'), POSITIONS.map(p => ({ val: p, txt: tPos(p) })), '', '')}
                             </div>
                             <!-- ÖZEL LİSTE SEÇİMİ -->
                             <div class="flex flex-col gap-1.5">
@@ -272,7 +286,7 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                     <!-- Arama -->
                     <div class="relative w-full md:w-56 group">
                         <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 group-focus-within:text-scout-500 transition-colors"></i>
-                        <input type="text" id="wl-search" onkeyup="app.filterWatchlist('search', this.value)" value="${filter.search}" placeholder="${t('search_candidates')}" class="w-full bg-dark-900 border border-dark-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:border-scout-500 outline-none transition-all">
+                        <input type="text" id="wl-search" oninput="app.updateWatchlistSearch(this)" value="${filter.search}" placeholder="${t('search_candidates')}" class="w-full bg-dark-900 border border-dark-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:border-scout-500 outline-none transition-all">
                     </div>
                     
                     <!-- Favori Filtresi -->
@@ -320,16 +334,16 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
             <!-- Liste Grid -->
             <div id="watchlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 ${filtered.map(w => {
-                    // Oyuncunun dahil olduğu liste etiketleri
-                    const listIds = w.listIds || (w.listId ? [w.listId] : []);
-                    // Eğer milliTakım doluysa milli etiketini de ekleyelim
-                    if (w.nationalTeam && w.nationalTeam.trim().length > 0 && !listIds.includes('milli')) {
-                        listIds.push('milli');
-                    }
+        // Oyuncunun dahil olduğu liste etiketleri
+        const listIds = w.listIds || (w.listId ? [w.listId] : []);
+        // Eğer milliTakım doluysa milli etiketini de ekleyelim
+        if (w.nationalTeam && w.nationalTeam.trim().length > 0 && !listIds.includes('milli')) {
+            listIds.push('milli');
+        }
 
-                    const playerLists = availableLists.filter(l => listIds.includes(l.id));
+        const playerLists = availableLists.filter(l => listIds.includes(l.id));
 
-                    return `
+        return `
                         <div id="wl-card-${w.id}" class="bg-dark-900 border border-dark-800 rounded-2xl p-5 relative group hover:border-scout-500/40 transition-all flex flex-col fade-in">
                             
                             <!-- AKSİYON BUTONLARI (2x2 IZGARA NİZAMİ VE DÜZENLİ) -->
@@ -357,7 +371,7 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                                 <img src="${this.getImageUrl(w.image)}" class="w-14 h-14 rounded-xl object-cover bg-dark-950 border border-dark-700 shrink-0" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
                                 <div class="overflow-hidden min-w-0">
                                     <div class="flex items-center gap-1.5"><h4 class="font-bold text-white text-base truncate">${w.name}</h4></div>
-                                    <div class="text-xs text-slate-400 mt-0.5 truncate flex items-center gap-1"><i data-lucide="shield" class="w-3 h-3"></i> ${this.getTeamName(w.teamId)}${w.nationalTeam ? ` <span class="mx-1">•</span> <i data-lucide="flag" class="w-3 h-3 text-scout-400"></i> ${w.nationalTeam}` : ''}</div>
+                                    <div class="text-xs text-slate-400 mt-0.5 truncate flex items-center gap-1"><i data-lucide="shield" class="w-3 h-3"></i> ${resolveTeamName(w.teamId)}${w.nationalTeam ? ` <span class="mx-1">•</span> <i data-lucide="flag" class="w-3 h-3 text-scout-400"></i> ${w.nationalTeam}` : ''}</div>
                                     <div class="text-xs text-scout-400 font-medium mt-0.5 truncate">${tPos(w.position) || '-'} • ${w.age || '-'} ${t('age')}</div>
                                 </div>
                             </div>
@@ -366,14 +380,14 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                             ${playerLists.length > 0 ? `
                                 <div class="flex flex-wrap gap-1.5 mb-3">
                                     ${playerLists.map(l => {
-                                        const theme = this.getListColorTheme(l.color);
-                                        return `
+            const theme = this.getListColorTheme(l.color);
+            return `
                                             <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${theme.badge} flex items-center gap-1">
                                                 <i data-lucide="${l.icon || 'bookmark'}" class="w-3 h-3"></i>
                                                 ${l.name}
                                             </span>
                                         `;
-                                    }).join('')}
+        }).join('')}
                                 </div>
                             ` : ''}
 
@@ -385,30 +399,52 @@ ScoutApp.prototype.renderWatchlist = function(c, skipAnimation = false) {
                             </div>
                         </div>
                     `;
-                }).join('')}
+    }).join('')}
             </div>
             
             ${filtered.length === 0 ? `<div class="text-center p-12 text-slate-500 border-2 border-dashed border-dark-800 rounded-2xl flex flex-col items-center justify-center gap-2"><i data-lucide="search-x" class="w-8 h-8 opacity-40"></i><span>${t('no_candidates')}</span></div>` : ''}
         </div>
     `;
-    lucide.createIcons();
+    if (this.refreshIcons) this.refreshIcons(c);
+    else if (typeof lucide !== 'undefined') lucide.createIcons({ root: c });
 };
 
 // --- FİLTRELEME & SİLME FONKSİYONLARI ---
 
-ScoutApp.prototype.filterWatchlist = function(type, value) {
+ScoutApp.prototype.updateWatchlistSearch = function (inputEl) {
     if (!this.state.wlFilter) this.state.wlFilter = { search: '', category: 'All', sort: 'newest', favoritesOnly: false, listId: 'all' };
-    
+    const val = inputEl.value;
+    const cursor = inputEl.selectionStart;
+    this.state.wlFilter.search = val;
+
+    if (this._wlSearchTimer) clearTimeout(this._wlSearchTimer);
+    this._wlSearchTimer = setTimeout(() => {
+        const currentInput = document.getElementById('wl-search');
+        const activeCursor = currentInput ? currentInput.selectionStart : cursor;
+        this.renderWatchlist(document.getElementById('content-area'), true);
+        const newEl = document.getElementById('wl-search');
+        if (newEl) {
+            newEl.focus();
+            if (activeCursor !== null && activeCursor !== undefined) {
+                newEl.setSelectionRange(activeCursor, activeCursor);
+            }
+        }
+    }, 140);
+};
+
+ScoutApp.prototype.filterWatchlist = function (type, value) {
+    if (!this.state.wlFilter) this.state.wlFilter = { search: '', category: 'All', sort: 'newest', favoritesOnly: false, listId: 'all' };
+
     if (type === 'favoritesOnly') {
         this.state.wlFilter.favoritesOnly = !this.state.wlFilter.favoritesOnly;
     } else {
         this.state.wlFilter[type] = value;
     }
-    
+
     this.renderWatchlist(document.getElementById('content-area'), true);
 };
 
-ScoutApp.prototype.addToWatchlist = function() {
+ScoutApp.prototype.addToWatchlist = function () {
     const name = document.getElementById('wl-name').value;
     const teamId = document.getElementById('wl-team').value;
     const nationalTeam = document.getElementById('wl-national-team') ? document.getElementById('wl-national-team').value : '';
@@ -419,9 +455,9 @@ ScoutApp.prototype.addToWatchlist = function() {
     const img = document.getElementById('wl-img').value;
     const targetList = document.getElementById('wl-target-list') ? document.getElementById('wl-target-list').value : '';
 
-    if(!name) return alert("Oyuncu adı zorunludur.");
-    if(!teamId) return alert("Lütfen arama çubuğundan bir takım seçiniz.");
-    if(age && parseInt(age) > 40) return alert("Oyuncu yaşı 40'tan büyük olamaz!");
+    if (!name) return alert("Oyuncu adı zorunludur.");
+    if (!teamId) return alert("Lütfen arama çubuğundan bir takım seçiniz.");
+    if (age && parseInt(age) > 40) return alert("Oyuncu yaşı 40'tan büyük olamaz!");
 
     const listIds = [];
     if (targetList) listIds.push(targetList);
@@ -431,28 +467,28 @@ ScoutApp.prototype.addToWatchlist = function() {
 
     this.state.data.watchlist.unshift({
         id: Date.now(),
-        name, 
-        teamId: parseInt(teamId), 
+        name,
+        teamId: parseInt(teamId),
         nationalTeam,
-        age, 
-        position: pos, 
-        source, 
-        notes, 
+        age,
+        position: pos,
+        source,
+        notes,
         image: img,
         dateAdded: new Date().toLocaleDateString('tr-TR'),
         isFavorite: false,
         listIds: listIds
     });
-    
+
     // Formu temizle
     document.getElementById('wl-team-search').value = '';
-    
+
     this.saveData();
     this.renderWatchlist(document.getElementById('content-area'));
     this.notify("Oyuncu aday havuzuna eklendi.");
 };
 
-ScoutApp.prototype.deleteWatchlistPlayer = function(id) {
+ScoutApp.prototype.deleteWatchlistPlayer = function (id) {
     this.confirmAction("Bu oyuncuyu aday havuzundan silmek istediğinize emin misiniz?", () => {
         this.state.data.watchlist = this.state.data.watchlist.filter(w => w.id !== id);
         this.saveData();
@@ -461,9 +497,9 @@ ScoutApp.prototype.deleteWatchlistPlayer = function(id) {
     });
 };
 
-ScoutApp.prototype.transferToReport = function(id) {
+ScoutApp.prototype.transferToReport = function (id) {
     const w = this.state.data.watchlist.find(x => x.id === id);
-    if(!w) return;
+    if (!w) return;
     const matchedMatch = (this.state.data.matches || []).find(m => m.targetPlayerId == w.id);
     this.state.newReport = {
         ...this.resetReport(),
@@ -481,7 +517,7 @@ ScoutApp.prototype.transferToReport = function(id) {
     this.navigate('new-report');
 };
 
-ScoutApp.prototype.goToWatchlistAndHighlight = function(id) {
+ScoutApp.prototype.goToWatchlistAndHighlight = function (id) {
     this.navigate('watchlist');
     setTimeout(() => {
         const element = document.getElementById(`wl-card-${id}`);
@@ -495,7 +531,7 @@ ScoutApp.prototype.goToWatchlistAndHighlight = function(id) {
 
 // --- YENİ ADAY LİSTESİ OLUŞTURMA MODALI ---
 
-ScoutApp.prototype.openAddWatchlistListModal = function() {
+ScoutApp.prototype.openAddWatchlistListModal = function () {
     const icons = this.getWatchlistAvailableIcons();
     const colors = this.getWatchlistAvailableColors();
 
@@ -561,7 +597,7 @@ ScoutApp.prototype.openAddWatchlistListModal = function() {
     this.showModal(html);
 };
 
-ScoutApp.prototype.addWatchlistList = function() {
+ScoutApp.prototype.addWatchlistList = function () {
     const nameEl = document.getElementById('new-list-name');
     const iconEl = document.getElementById('new-list-icon');
     const colorEl = document.getElementById('new-list-color');
@@ -570,7 +606,7 @@ ScoutApp.prototype.addWatchlistList = function() {
 
     const lists = this.getWatchlistLists();
     const id = 'list_' + Date.now();
-    
+
     lists.push({
         id: id,
         name: nameEl.value.trim(),
@@ -585,7 +621,7 @@ ScoutApp.prototype.addWatchlistList = function() {
     this.renderWatchlist(document.getElementById('content-area'));
 };
 
-ScoutApp.prototype.openManageWatchlistListsModal = function(editingListId = null) {
+ScoutApp.prototype.openManageWatchlistListsModal = function (editingListId = null) {
     const lists = this.getWatchlistLists();
     const allCandidates = this.state.data.watchlist || [];
     const icons = this.getWatchlistAvailableIcons();
@@ -625,12 +661,12 @@ ScoutApp.prototype.openManageWatchlistListsModal = function(editingListId = null
             <!-- LİSTE SATIRLARI -->
             <div class="space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1">
                 ${lists.map(list => {
-                    const count = getListCount(list.id);
-                    const theme = this.getListColorTheme(list.color);
-                    const isEditing = editingListId === list.id;
+        const count = getListCount(list.id);
+        const theme = this.getListColorTheme(list.color);
+        const isEditing = editingListId === list.id;
 
-                    if (isEditing) {
-                        return `
+        if (isEditing) {
+            return `
                             <div class="p-4 bg-dark-950/90 rounded-xl border border-amber-500/40 shadow-lg space-y-3 animate-fade-in">
                                 <div class="flex items-center justify-between pb-2 border-b border-dark-800">
                                     <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
@@ -689,9 +725,9 @@ ScoutApp.prototype.openManageWatchlistListsModal = function(editingListId = null
                                 </div>
                             </div>
                         `;
-                    }
+        }
 
-                    return `
+        return `
                         <div class="p-3 bg-dark-950/50 hover:bg-dark-950/80 rounded-xl border border-dark-800/80 hover:border-dark-700 transition-all flex items-center justify-between group">
                             <div class="flex items-center gap-3">
                                 <span class="w-2.5 h-2.5 rounded-full ${theme.dot}"></span>
@@ -717,7 +753,7 @@ ScoutApp.prototype.openManageWatchlistListsModal = function(editingListId = null
                             </div>
                         </div>
                     `;
-                }).join('')}
+    }).join('')}
             </div>
 
             <!-- FOOTER İŞLEMLERİ -->
@@ -735,7 +771,7 @@ ScoutApp.prototype.openManageWatchlistListsModal = function(editingListId = null
     this.showModal(html);
 };
 
-ScoutApp.prototype.saveWatchlistListEdit = function(listId) {
+ScoutApp.prototype.saveWatchlistListEdit = function (listId) {
     const nameEl = document.getElementById(`edit-list-name-${listId}`);
     const iconEl = document.getElementById(`edit-list-icon-${listId}`);
     const colorEl = document.getElementById(`edit-list-color-${listId}`);
@@ -758,14 +794,14 @@ ScoutApp.prototype.saveWatchlistListEdit = function(listId) {
     this.renderWatchlist(document.getElementById('content-area'), true);
 };
 
-ScoutApp.prototype.deleteWatchlistList = function(listId, fromManageModal = false) {
+ScoutApp.prototype.deleteWatchlistList = function (listId, fromManageModal = false) {
     const lists = this.getWatchlistLists();
     const list = lists.find(l => l.id === listId);
     if (!list) return;
 
     this.confirmAction(`"${list.name}" listesini silmek istediğinize emin misiniz? (Oyuncular silinmez)`, () => {
         this.state.data.watchlistLists = lists.filter(l => l.id !== listId);
-        
+
         // Oyunculardaki bu etiket referanslarını da temizleyelim
         (this.state.data.watchlist || []).forEach(w => {
             if (w.listIds) {
@@ -791,7 +827,7 @@ ScoutApp.prototype.deleteWatchlistList = function(listId, fromManageModal = fals
 
 // --- OYUNCU LİSTELERİNİ YÖNETME MODALI (ULTRA MODERN DESIGN) ---
 
-ScoutApp.prototype.openManagePlayerListsModal = function(playerId) {
+ScoutApp.prototype.openManagePlayerListsModal = function (playerId) {
     const p = (this.state.data.watchlist || []).find(w => w.id === playerId);
     if (!p) return;
 
@@ -834,9 +870,9 @@ ScoutApp.prototype.openManagePlayerListsModal = function(playerId) {
             <!-- LİSTELER GEZİNTİSİ & İŞARETLEME -->
             <div class="space-y-2.5 max-h-72 overflow-y-auto custom-scrollbar pr-1">
                 ${availableLists.map(list => {
-                    const isChecked = currentListIds.includes(list.id);
-                    const theme = this.getListColorTheme(list.color);
-                    return `
+        const isChecked = currentListIds.includes(list.id);
+        const theme = this.getListColorTheme(list.color);
+        return `
                         <div onclick="app.togglePlayerListAssignment(${p.id}, '${list.id}', !document.getElementById('chk-list-${p.id}-${list.id}').checked)" 
                             class="group p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${isChecked ? 'bg-dark-800/90 border-dark-700 shadow-md' : 'bg-dark-950/40 border-dark-800/60 hover:bg-dark-800/40 hover:border-dark-700/60'}">
                             
@@ -859,7 +895,7 @@ ScoutApp.prototype.openManagePlayerListsModal = function(playerId) {
                             </div>
                         </div>
                     `;
-                }).join('')}
+    }).join('')}
             </div>
 
             <!-- FOOTER İŞLEMLERİ -->
@@ -877,7 +913,7 @@ ScoutApp.prototype.openManagePlayerListsModal = function(playerId) {
 };
 
 
-ScoutApp.prototype.togglePlayerListAssignment = function(playerId, listId, isChecked) {
+ScoutApp.prototype.togglePlayerListAssignment = function (playerId, listId, isChecked) {
     const p = (this.state.data.watchlist || []).find(w => w.id === playerId);
     if (!p) return;
 
@@ -895,22 +931,22 @@ ScoutApp.prototype.togglePlayerListAssignment = function(playerId, listId, isChe
     this.openManagePlayerListsModal(playerId);
 };
 
-ScoutApp.prototype.filterTeamsList = function(prefix, val) {
+ScoutApp.prototype.filterTeamsList = function (prefix, val) {
     const dropdown = document.getElementById(`${prefix}-dropdown`);
     if (!dropdown) return;
     dropdown.classList.remove('hidden');
     const options = document.querySelectorAll(`.${prefix}-option`);
     options.forEach(opt => {
-        if(opt.innerText.toLowerCase().includes(val.toLowerCase())) opt.style.display = 'block';
+        if (opt.innerText.toLowerCase().includes(val.toLowerCase())) opt.style.display = 'block';
         else opt.style.display = 'none';
     });
 };
 
-ScoutApp.prototype.selectTeamList = function(prefix, id, name) {
+ScoutApp.prototype.selectTeamList = function (prefix, id, name) {
     const idField = document.getElementById(prefix);
-    if(idField) idField.value = id;
+    if (idField) idField.value = id;
     const searchField = document.getElementById(`${prefix}-search`) || document.getElementById(prefix);
-    if(searchField) searchField.value = name;
+    if (searchField) searchField.value = name;
     document.getElementById(`${prefix}-dropdown`).classList.add('hidden');
 };
-
+
