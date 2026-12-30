@@ -336,191 +336,195 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
                         </div>
                     </div>
 
-                    <!-- Sağ Grup: Excel, Benzer Oyuncular, Karşılaştır, Filtreler Popover, Potansiyel, Sıralama -->
-                    <div class="flex flex-wrap gap-2 items-center justify-end">
-                        <!-- EXCEL AKSİYONLARI -->
-                        <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
-                            <button onclick="app.exportToExcel('players', { useFiltered: true })" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Mevcut Listeyi Excel (.xlsx) Olarak İndir">
-                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
-                                <span>Excel'e Aktar</span>
+                    <!-- Sağ Grup: Üst Satır (Excel, Benzer, Karşılaştır, Potansiyel) & Alt Satır (Filtreler, Sıralama) -->
+                    <div class="flex flex-col items-stretch xl:items-end gap-2">
+                        <div class="flex flex-wrap gap-2 items-center justify-end">
+                            <!-- EXCEL AKSİYONLARI -->
+                            <div class="flex items-center gap-1 bg-dark-900 border border-dark-700 p-1 rounded-xl shrink-0">
+                                <button onclick="app.exportToExcel('players', { useFiltered: true })" class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors flex items-center gap-1.5" title="Mevcut Listeyi Excel (.xlsx) Olarak İndir">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    <span>Excel'e Aktar</span>
+                                </button>
+                                <div class="h-4 w-[1px] bg-dark-700"></div>
+                                <button onclick="app.openExcelImportModal('players')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Oyuncu İçe Aktar">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
+                                    <span>İçe Aktar</span>
+                                </button>
+                            </div>
+
+                            <button onclick="app.openSimilarPlayersModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-scout-500/50 hover:text-scout-400 transition-all flex items-center gap-2">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                ${window.getLang && window.getLang() === 'en' ? 'Similar Players' : 'Benzer Oyuncular'}
                             </button>
-                            <div class="h-4 w-[1px] bg-dark-700"></div>
-                            <button onclick="app.openExcelImportModal('players')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-dark-800 transition-colors flex items-center gap-1.5" title="Excel Dosyasından Oyuncu İçe Aktar">
-                                <i data-lucide="upload" class="w-3.5 h-3.5 text-scout-400"></i>
-                                <span>İçe Aktar</span>
+                            <button onclick="app.openCompareModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-blue-500/50 hover:text-blue-400 transition-all flex items-center gap-2">
+                                <i data-lucide="scale" class="w-4 h-4"></i>
+                                ${window.getLang && window.getLang() === 'en' ? 'Compare' : 'Karşılaştır'}
                             </button>
+
+                            <!-- Hızlı Potansiyel Seçimi -->
+                            <div class="relative group">
+                                <select onchange="app.updatePlayerFilter('potential', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                    <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
+                                    <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
+                                    <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
+                                </select>
+                                <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-purple-400 group-hover:scale-110 transition-transform">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </div>
+                            </div>
                         </div>
 
-                        <button onclick="app.openSimilarPlayersModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-scout-500/50 hover:text-scout-400 transition-all flex items-center gap-2">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                            ${window.getLang && window.getLang() === 'en' ? 'Similar Players' : 'Benzer Oyuncular'}
-                        </button>
-                        <button onclick="app.openCompareModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-dark-900 text-slate-300 border border-dark-700 hover:border-blue-500/50 hover:text-blue-400 transition-all flex items-center gap-2">
-                            <i data-lucide="scale" class="w-4 h-4"></i>
-                            ${window.getLang && window.getLang() === 'en' ? 'Compare' : 'Karşılaştır'}
-                        </button>
+                        <div class="flex flex-wrap gap-2 items-center justify-end">
+                            <!-- FİLTRELER BUTONU & AÇILIR PANEL (POPOVER) -->
+                            <div class="relative inline-block text-left" id="player-filter-container">
+                                <button id="player-filter-btn" onclick="app.togglePlayerFilterPopover(event)" 
+                                    class="px-3 py-2 rounded-lg text-xs font-bold border transition-all flex items-center gap-2 ${activeFilterCount > 0 ? 'bg-scout-500/15 border-scout-500/50 text-scout-400 shadow-sm shadow-scout-500/20' : 'bg-dark-900 text-slate-300 border-dark-700 hover:border-scout-500/50 hover:text-scout-400'}">
+                                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                                    <span>${window.getLang && window.getLang() === 'en' ? 'Filters' : 'Filtreler'}</span>
+                                    ${activeFilterCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-scout-500 text-dark-950">${activeFilterCount}</span>` : ''}
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60"></i>
+                                </button>
 
-                        <!-- FİLTRELER BUTONU & AÇILIR PANEL (POPOVER) -->
-                        <div class="relative inline-block text-left" id="player-filter-container">
-                            <button id="player-filter-btn" onclick="app.togglePlayerFilterPopover(event)" 
-                                class="px-3 py-2 rounded-lg text-xs font-bold border transition-all flex items-center gap-2 ${activeFilterCount > 0 ? 'bg-scout-500/15 border-scout-500/50 text-scout-400 shadow-sm shadow-scout-500/20' : 'bg-dark-900 text-slate-300 border-dark-700 hover:border-scout-500/50 hover:text-scout-400'}">
-                                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-                                <span>${window.getLang && window.getLang() === 'en' ? 'Filters' : 'Filtreler'}</span>
-                                ${activeFilterCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-scout-500 text-dark-950">${activeFilterCount}</span>` : ''}
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60"></i>
-                            </button>
-
-                            <!-- Popover Panel -->
-                            <div id="player-filter-popover" class="${isPopoverOpen ? '' : 'hidden'} absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] max-w-[94vw] bg-dark-900/95 border border-dark-700/90 rounded-2xl shadow-2xl p-4 z-50 backdrop-blur-2xl animate-in fade-in zoom-in-95 ring-1 ring-white/10">
-                                <!-- Header -->
-                                <div class="flex items-center justify-between pb-3 mb-3 border-b border-dark-800">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="filter" class="w-4 h-4 text-scout-400"></i>
-                                        <span class="font-bold text-white text-sm">${window.getLang && window.getLang() === 'en' ? 'Detailed Filters' : 'Detaylı Filtreler'}</span>
-                                        ${activeFilterCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-scout-500/20 text-scout-400 border border-scout-500/30">${activeFilterCount} aktif</span>` : ''}
+                                <!-- Popover Panel -->
+                                <div id="player-filter-popover" class="${isPopoverOpen ? '' : 'hidden'} absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] max-w-[94vw] bg-dark-900/95 border border-dark-700/90 rounded-2xl shadow-2xl p-4 z-50 backdrop-blur-2xl animate-in fade-in zoom-in-95 ring-1 ring-white/10">
+                                    <!-- Header -->
+                                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-dark-800">
+                                        <div class="flex items-center gap-2">
+                                            <i data-lucide="filter" class="w-4 h-4 text-scout-400"></i>
+                                            <span class="font-bold text-white text-sm">${window.getLang && window.getLang() === 'en' ? 'Detailed Filters' : 'Detaylı Filtreler'}</span>
+                                            ${activeFilterCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-scout-500/20 text-scout-400 border border-scout-500/30">${activeFilterCount} aktif</span>` : ''}
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            ${activeFilterCount > 0 ? `<button type="button" onclick="app.resetAllPlayerFilters()" class="text-xs text-rose-400 hover:text-rose-300 transition-colors font-medium cursor-pointer">Sıfırla</button>` : ''}
+                                            <button type="button" onclick="app.closePlayerFilterPopover()" class="w-6 h-6 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer">
+                                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        ${activeFilterCount > 0 ? `<button type="button" onclick="app.resetAllPlayerFilters()" class="text-xs text-rose-400 hover:text-rose-300 transition-colors font-medium cursor-pointer">Sıfırla</button>` : ''}
-                                        <button type="button" onclick="app.closePlayerFilterPopover()" class="w-6 h-6 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer">
-                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+
+                                    <div class="space-y-4 max-h-[65vh] overflow-y-auto pr-1 custom-scrollbar">
+                                        <!-- 1. BİLGİ SEVİYESİ (RAPOR DOLULUĞU) -->
+                                        <div>
+                                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                                <i data-lucide="file-check" class="w-3.5 h-3.5 text-amber-400"></i>
+                                                <span>${window.getLang && window.getLang() === 'en' ? 'Knowledge / Completeness' : 'Bilgi Seviyesi (Rapor Doluluğu)'}</span>
+                                            </label>
+                                            <div class="grid grid-cols-2 gap-1.5">
+                                                <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                    ${window.getLang && window.getLang() === 'en' ? 'All Levels' : 'Tüm Seviyeler'}
+                                                </button>
+                                                <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'full')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'full' ? 'bg-emerald-600/20 text-emerald-400 border-emerald-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                    %100 (Tam Bilgi)
+                                                </button>
+                                                <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'high')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'high' ? 'bg-amber-600/20 text-amber-400 border-amber-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                    ≥ %80 (Yüksek Bilgi)
+                                                </button>
+                                                <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'mid')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'mid' ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                    %50 - %79 (Orta Bilgi)
+                                                </button>
+                                                <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'low')" class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'low' ? 'bg-rose-600/20 text-rose-400 border-rose-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
+                                                    < %50 (Eksik / Taslak)
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- 2. PUAN / DERECE (GRADE) -->
+                                        <div>
+                                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                                <i data-lucide="award" class="w-3.5 h-3.5 text-yellow-400"></i>
+                                                <span>${window.getLang && window.getLang() === 'en' ? 'Grade / Rating' : 'Puan / Derece (Harf Notu)'}</span>
+                                            </label>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <button type="button" onclick="app.updatePlayerFilter('grade', 'all')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('grade', 'A_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'A_group' ? 'bg-green-600/20 text-green-400 border-green-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">A Grubu (A+, A)</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('grade', 'B_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'B_group' ? 'bg-lime-600/20 text-lime-400 border-lime-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">B Grubu (B+, B, B-)</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('grade', 'C_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'C_group' ? 'bg-yellow-600/20 text-yellow-400 border-yellow-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">C Grubu (C+, C, C-)</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('grade', 'D_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'D_group' ? 'bg-red-600/20 text-red-400 border-red-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">D Grubu (&lt;55)</button>
+                                            </div>
+                                        </div>
+
+                                        <!-- 3. YAŞ ARALIĞI -->
+                                        <div>
+                                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                                <i data-lucide="user-check" class="w-3.5 h-3.5 text-blue-400"></i>
+                                                <span>${window.getLang && window.getLang() === 'en' ? 'Age Range' : 'Yaş Aralığı'}</span>
+                                            </label>
+                                            <div class="flex flex-wrap gap-1.5 mb-2">
+                                                <button type="button" onclick="app.updatePlayerAgePreset('all')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'all' && !this.state.playerFilter.minAge && !this.state.playerFilter.maxAge ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                                <button type="button" onclick="app.updatePlayerAgePreset('u19')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u19' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U19 (≤19)</button>
+                                                <button type="button" onclick="app.updatePlayerAgePreset('u21')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u21' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U21 (≤21)</button>
+                                                <button type="button" onclick="app.updatePlayerAgePreset('u23')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u23' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U23 (≤23)</button>
+                                                <button type="button" onclick="app.updatePlayerAgePreset('prime')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'prime' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">24-29 (Prime)</button>
+                                                <button type="button" onclick="app.updatePlayerAgePreset('veteran')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'veteran' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">30+</button>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <input type="number" placeholder="Min Yaş" min="14" max="45" value="${this.state.playerFilter.minAge || ''}" onchange="app.updatePlayerAgeInput('minAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
+                                                <span class="text-slate-600 text-xs">-</span>
+                                                <input type="number" placeholder="Maks Yaş" min="14" max="45" value="${this.state.playerFilter.maxAge || ''}" onchange="app.updatePlayerAgeInput('maxAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
+                                            </div>
+                                        </div>
+
+                                        <!-- 4. DETAYLI MEVKİ / POZİSYON -->
+                                        <div>
+                                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                                <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                                <span>${window.getLang && window.getLang() === 'en' ? 'Detailed Position' : 'Detaylı Mevki'}</span>
+                                            </label>
+                                            <div class="relative">
+                                                <select onchange="app.updatePlayerFilter('detailedPosition', this.value)" class="modern-select w-full bg-dark-950 border border-dark-800 hover:border-dark-700 text-slate-300 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-scout-500 cursor-pointer transition-all">
+                                                    <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Positions' : 'Tüm Pozisyonlar'}</option>
+                                                    <option value="Kaleci" ${this.state.playerFilter.detailedPosition === 'Kaleci' ? 'selected' : ''}>Kaleci</option>
+                                                    <option value="Stoper" ${this.state.playerFilter.detailedPosition === 'Stoper' ? 'selected' : ''}>Stoper</option>
+                                                    <option value="Sağ Bek" ${this.state.playerFilter.detailedPosition === 'Sağ Bek' ? 'selected' : ''}>Sağ Bek</option>
+                                                    <option value="Sol Bek" ${this.state.playerFilter.detailedPosition === 'Sol Bek' ? 'selected' : ''}>Sol Bek</option>
+                                                    <option value="Defansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Defansif Orta Saha' ? 'selected' : ''}>Defansif Orta Saha</option>
+                                                    <option value="Orta Saha" ${this.state.playerFilter.detailedPosition === 'Orta Saha' ? 'selected' : ''}>Orta Saha</option>
+                                                    <option value="Ofansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Ofansif Orta Saha' ? 'selected' : ''}>Ofansif Orta Saha</option>
+                                                    <option value="Sağ Kanat" ${this.state.playerFilter.detailedPosition === 'Sağ Kanat' ? 'selected' : ''}>Sağ Kanat</option>
+                                                    <option value="Sol Kanat" ${this.state.playerFilter.detailedPosition === 'Sol Kanat' ? 'selected' : ''}>Sol Kanat</option>
+                                                    <option value="Santrafor" ${this.state.playerFilter.detailedPosition === 'Santrafor' ? 'selected' : ''}>Santrafor</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- 5. KULLANDIĞI AYAK -->
+                                        <div>
+                                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                                <i data-lucide="footprints" class="w-3.5 h-3.5 text-purple-400"></i>
+                                                <span>${window.getLang && window.getLang() === 'en' ? 'Preferred Foot' : 'Kullandığı Ayak'}</span>
+                                            </label>
+                                            <div class="grid grid-cols-4 gap-1.5">
+                                                <button type="button" onclick="app.updatePlayerFilter('foot', 'all')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('foot', 'Sağ')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sağ' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sağ</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('foot', 'Sol')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sol' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sol</button>
+                                                <button type="button" onclick="app.updatePlayerFilter('foot', 'Her İkisi')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Her İkisi' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Çift</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Footer -->
+                                    <div class="mt-4 pt-3 border-t border-dark-800 flex items-center justify-between">
+                                        <span class="text-xs text-slate-500 font-mono">${filtered.length} oyuncu listelendi</span>
+                                        <button type="button" onclick="app.closePlayerFilterPopover()" class="px-4 py-1.5 bg-scout-600 hover:bg-scout-500 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-scout-600/20 cursor-pointer">
+                                            ${window.getLang && window.getLang() === 'en' ? 'Done' : 'Tamam'}
                                         </button>
                                     </div>
                                 </div>
-
-                                <div class="space-y-4 max-h-[65vh] overflow-y-auto pr-1 custom-scrollbar">
-                                    <!-- 1. BİLGİ SEVİYESİ (RAPOR DOLULUĞU) -->
-                                    <div>
-                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                                            <i data-lucide="file-check" class="w-3.5 h-3.5 text-amber-400"></i>
-                                            <span>${window.getLang && window.getLang() === 'en' ? 'Knowledge / Completeness' : 'Bilgi Seviyesi (Rapor Doluluğu)'}</span>
-                                        </label>
-                                        <div class="grid grid-cols-2 gap-1.5">
-                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
-                                                ${window.getLang && window.getLang() === 'en' ? 'All Levels' : 'Tüm Seviyeler'}
-                                            </button>
-                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'full')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'full' ? 'bg-emerald-600/20 text-emerald-400 border-emerald-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
-                                                %100 (Tam Bilgi)
-                                            </button>
-                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'high')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'high' ? 'bg-amber-600/20 text-amber-400 border-amber-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
-                                                ≥ %80 (Yüksek Bilgi)
-                                            </button>
-                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'mid')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'mid' ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
-                                                %50 - %79 (Orta Bilgi)
-                                            </button>
-                                            <button type="button" onclick="app.updatePlayerFilter('knowledgeLevel', 'low')" class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left transition-all ${this.state.playerFilter.knowledgeLevel === 'low' ? 'bg-rose-600/20 text-rose-400 border-rose-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">
-                                                < %50 (Eksik / Taslak)
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <!-- 2. PUAN / DERECE (GRADE) -->
-                                    <div>
-                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                                            <i data-lucide="award" class="w-3.5 h-3.5 text-yellow-400"></i>
-                                            <span>${window.getLang && window.getLang() === 'en' ? 'Grade / Rating' : 'Puan / Derece (Harf Notu)'}</span>
-                                        </label>
-                                        <div class="flex flex-wrap gap-1.5">
-                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'all')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'A_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'A_group' ? 'bg-green-600/20 text-green-400 border-green-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">A Grubu (A+, A)</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'B_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'B_group' ? 'bg-lime-600/20 text-lime-400 border-lime-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">B Grubu (B+, B, B-)</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'C_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'C_group' ? 'bg-yellow-600/20 text-yellow-400 border-yellow-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">C Grubu (C+, C, C-)</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('grade', 'D_group')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.grade === 'D_group' ? 'bg-red-600/20 text-red-400 border-red-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">D Grubu (&lt;55)</button>
-                                        </div>
-                                    </div>
-
-                                    <!-- 3. YAŞ ARALIĞI -->
-                                    <div>
-                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                                            <i data-lucide="user-check" class="w-3.5 h-3.5 text-blue-400"></i>
-                                            <span>${window.getLang && window.getLang() === 'en' ? 'Age Range' : 'Yaş Aralığı'}</span>
-                                        </label>
-                                        <div class="flex flex-wrap gap-1.5 mb-2">
-                                            <button type="button" onclick="app.updatePlayerAgePreset('all')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'all' && !this.state.playerFilter.minAge && !this.state.playerFilter.maxAge ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
-                                            <button type="button" onclick="app.updatePlayerAgePreset('u19')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u19' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U19 (≤19)</button>
-                                            <button type="button" onclick="app.updatePlayerAgePreset('u21')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u21' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U21 (≤21)</button>
-                                            <button type="button" onclick="app.updatePlayerAgePreset('u23')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'u23' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">U23 (≤23)</button>
-                                            <button type="button" onclick="app.updatePlayerAgePreset('prime')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'prime' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">24-29 (Prime)</button>
-                                            <button type="button" onclick="app.updatePlayerAgePreset('veteran')" class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all ${this.state.playerFilter.ageRange === 'veteran' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">30+</button>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <input type="number" placeholder="Min Yaş" min="14" max="45" value="${this.state.playerFilter.minAge || ''}" onchange="app.updatePlayerAgeInput('minAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
-                                            <span class="text-slate-600 text-xs">-</span>
-                                            <input type="number" placeholder="Maks Yaş" min="14" max="45" value="${this.state.playerFilter.maxAge || ''}" onchange="app.updatePlayerAgeInput('maxAge', this.value)" class="w-1/2 bg-dark-950 border border-dark-800 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-600 outline-none focus:border-scout-500">
-                                        </div>
-                                    </div>
-
-                                    <!-- 4. DETAYLI MEVKİ / POZİSYON -->
-                                    <div>
-                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                                            <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
-                                            <span>${window.getLang && window.getLang() === 'en' ? 'Detailed Position' : 'Detaylı Mevki'}</span>
-                                        </label>
-                                        <div class="relative">
-                                            <select onchange="app.updatePlayerFilter('detailedPosition', this.value)" class="modern-select w-full bg-dark-950 border border-dark-800 hover:border-dark-700 text-slate-300 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-scout-500 cursor-pointer transition-all">
-                                                <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Positions' : 'Tüm Pozisyonlar'}</option>
-                                                <option value="Kaleci" ${this.state.playerFilter.detailedPosition === 'Kaleci' ? 'selected' : ''}>Kaleci</option>
-                                                <option value="Stoper" ${this.state.playerFilter.detailedPosition === 'Stoper' ? 'selected' : ''}>Stoper</option>
-                                                <option value="Sağ Bek" ${this.state.playerFilter.detailedPosition === 'Sağ Bek' ? 'selected' : ''}>Sağ Bek</option>
-                                                <option value="Sol Bek" ${this.state.playerFilter.detailedPosition === 'Sol Bek' ? 'selected' : ''}>Sol Bek</option>
-                                                <option value="Defansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Defansif Orta Saha' ? 'selected' : ''}>Defansif Orta Saha</option>
-                                                <option value="Orta Saha" ${this.state.playerFilter.detailedPosition === 'Orta Saha' ? 'selected' : ''}>Orta Saha</option>
-                                                <option value="Ofansif Orta Saha" ${this.state.playerFilter.detailedPosition === 'Ofansif Orta Saha' ? 'selected' : ''}>Ofansif Orta Saha</option>
-                                                <option value="Sağ Kanat" ${this.state.playerFilter.detailedPosition === 'Sağ Kanat' ? 'selected' : ''}>Sağ Kanat</option>
-                                                <option value="Sol Kanat" ${this.state.playerFilter.detailedPosition === 'Sol Kanat' ? 'selected' : ''}>Sol Kanat</option>
-                                                <option value="Santrafor" ${this.state.playerFilter.detailedPosition === 'Santrafor' ? 'selected' : ''}>Santrafor</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- 5. KULLANDIĞI AYAK -->
-                                    <div>
-                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                                            <i data-lucide="footprints" class="w-3.5 h-3.5 text-purple-400"></i>
-                                            <span>${window.getLang && window.getLang() === 'en' ? 'Preferred Foot' : 'Kullandığı Ayak'}</span>
-                                        </label>
-                                        <div class="grid grid-cols-4 gap-1.5">
-                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'all')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'all' ? 'bg-scout-600/20 text-scout-400 border-scout-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Tümü</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Sağ')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sağ' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sağ</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Sol')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Sol' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Sol</button>
-                                            <button type="button" onclick="app.updatePlayerFilter('foot', 'Her İkisi')" class="px-2 py-1.5 rounded-lg text-xs font-semibold border text-center transition-all ${this.state.playerFilter.foot === 'Her İkisi' ? 'bg-purple-600/20 text-purple-400 border-purple-500/50' : 'bg-dark-950 text-slate-400 border-dark-800 hover:text-white'}">Çift</button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Footer -->
-                                <div class="mt-4 pt-3 border-t border-dark-800 flex items-center justify-between">
-                                    <span class="text-xs text-slate-500 font-mono">${filtered.length} oyuncu listelendi</span>
-                                    <button type="button" onclick="app.closePlayerFilterPopover()" class="px-4 py-1.5 bg-scout-600 hover:bg-scout-500 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-scout-600/20 cursor-pointer">
-                                        ${window.getLang && window.getLang() === 'en' ? 'Done' : 'Tamam'}
-                                    </button>
-                                </div>
                             </div>
-                        </div>
 
-                        <!-- Hızlı Potansiyel Seçimi -->
-                        <div class="relative group">
-                            <select onchange="app.updatePlayerFilter('potential', this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
-                                <option value="all">${window.getLang && window.getLang() === 'en' ? 'All Potentials' : 'Tüm Potansiyeller'}</option>
-                                <option value="Yüksek" ${this.state.playerFilter.potential === 'Yüksek' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'High Pot.' : 'Yüksek Pot.'}</option>
-                                <option value="Düşük" ${this.state.playerFilter.potential === 'Düşük' ? 'selected' : ''}>${window.getLang && window.getLang() === 'en' ? 'Low Pot.' : 'Düşük Pot.'}</option>
-                            </select>
-                            <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-purple-400 group-hover:scale-110 transition-transform">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                            </div>
-                        </div>
-
-                        <!-- Sıralama -->
-                        <div class="relative group">
-                            <select onchange="app.selectPlayerSort(this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
-                                ${isKnowledgeSort ? `<option value="knowledge_current" selected disabled hidden>${knowledgeCurrentLabel}</option>` : ''}
-                                <option value="newest" ${currentSort === 'newest' ? 'selected' : ''}>${isEn ? 'Newest' : 'Yeni'}</option>
-                                <option value="oldest" ${currentSort === 'oldest' ? 'selected' : ''}>${isEn ? 'Oldest' : 'Eski'}</option>
-                                <option value="rating_desc" ${currentSort === 'rating_desc' ? 'selected' : ''}>${isEn ? 'Highest Rating' : 'En Yüksek Puan'}</option>
-                                <option value="rating_asc" ${currentSort === 'rating_asc' ? 'selected' : ''}>${isEn ? 'Lowest Rating' : 'En Düşük Puan'}</option>
-                                <option value="knowledge">${isEn ? 'Knowledge Level' : 'Bilgi Seviyesi'}</option>
-                            </select>
-                            <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-scout-400 group-hover:scale-110 transition-transform">
-                                <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
+                            <!-- Sıralama -->
+                            <div class="relative group">
+                                <select onchange="app.selectPlayerSort(this.value)" class="modern-select bg-dark-950/80 hover:bg-dark-900 border border-dark-700 hover:border-dark-600 text-slate-300 hover:text-white text-xs font-semibold rounded-xl pl-8 pr-8 py-2 outline-none focus:border-scout-500 cursor-pointer transition-all shadow-sm">
+                                    ${isKnowledgeSort ? `<option value="knowledge_current" selected disabled hidden>${knowledgeCurrentLabel}</option>` : ''}
+                                    <option value="newest" ${currentSort === 'newest' ? 'selected' : ''}>${isEn ? 'Newest' : 'Yeni'}</option>
+                                    <option value="oldest" ${currentSort === 'oldest' ? 'selected' : ''}>${isEn ? 'Oldest' : 'Eski'}</option>
+                                    <option value="rating_desc" ${currentSort === 'rating_desc' ? 'selected' : ''}>${isEn ? 'Highest Rating' : 'En Yüksek Puan'}</option>
+                                    <option value="rating_asc" ${currentSort === 'rating_asc' ? 'selected' : ''}>${isEn ? 'Lowest Rating' : 'En Düşük Puan'}</option>
+                                    <option value="knowledge">${isEn ? 'Knowledge Level' : 'Bilgi Seviyesi'}</option>
+                                </select>
+                                <div class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-scout-400 group-hover:scale-110 transition-transform">
+                                    <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
+                                </div>
                             </div>
                         </div>
                     </div>
