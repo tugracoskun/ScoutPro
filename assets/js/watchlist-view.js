@@ -392,7 +392,16 @@ ScoutApp.prototype.renderWatchlist = function (c, skipAnimation = false) {
                             ` : ''}
 
                             <!-- NOTLAR VE DETAYLAR -->
-                            <div class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-sm text-slate-300 line-clamp-3 mb-4 text-xs flex-1">${w.notes || ''}</div>
+                            ${(() => {
+                                const hasNote = Boolean(w.notes && String(w.notes).trim().length > 0);
+                                const safeNote = String(w.notes || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                const clickHint = window.getLang && window.getLang() === 'en' ? 'Click to read full note' : 'Tamamını okumak için tıklayın';
+                                return `
+                                    <div ${hasNote ? `onclick="app.openWatchlistNoteModal(${w.id})" title="${clickHint}"` : ''} class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-xs text-slate-300 mb-4 flex-1 ${hasNote ? 'cursor-pointer hover:border-scout-500/40 hover:bg-dark-950/80 transition-colors' : ''}">
+                                        <div class="line-clamp-3 leading-relaxed whitespace-pre-line">${safeNote}</div>
+                                    </div>
+                                `;
+                            })()}
                             <div class="flex items-center justify-between text-xs text-slate-500 mt-auto pt-2 border-t border-dark-800/50">
                                 <div class="flex items-center gap-1"><i data-lucide="info" class="w-3 h-3"></i> ${w.source || t('unknown')}</div>
                                 <div>${formatDateSafe(w.dateAdded)}</div>
@@ -948,5 +957,61 @@ ScoutApp.prototype.selectTeamList = function (prefix, id, name) {
     const searchField = document.getElementById(`${prefix}-search`) || document.getElementById(prefix);
     if (searchField) searchField.value = name;
     document.getElementById(`${prefix}-dropdown`).classList.add('hidden');
+};
+
+ScoutApp.prototype.openWatchlistNoteModal = function (playerId) {
+    const w = (this.state.data.watchlist || []).find(x => x.id == playerId);
+    if (!w || !w.notes || !String(w.notes).trim()) return;
+
+    const isEn = window.getLang && window.getLang() === 'en';
+    const safeNote = String(w.notes)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const formatDateSafe = (dStr) => {
+        if (!dStr) return '-';
+        if (typeof dStr === 'string' && dStr.includes('.')) return dStr;
+        const d = new Date(dStr);
+        return isNaN(d.getTime()) ? String(dStr) : d.toLocaleDateString(isEn ? 'en-US' : 'tr-TR');
+    };
+
+    const html = `
+        <div class="p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-dark-800 pb-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="${this.getImageUrl(w.image)}" class="w-11 h-11 rounded-xl object-cover bg-dark-950 border border-dark-700 shrink-0" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-white truncate">${w.name}</h3>
+                        <div class="text-xs text-slate-400 truncate mt-0.5">${this.getTeamName(w.teamId)}${w.nationalTeam ? ` • ${w.nationalTeam}` : ''}</div>
+                        <div class="text-[11px] text-scout-400 font-medium mt-0.5">${tPos(w.position) || '-'} • ${w.age || '-'} ${t('age')}</div>
+                    </div>
+                </div>
+                <button onclick="app.closeModal()" class="w-8 h-8 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center transition-all shrink-0" title="${t('close')}">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-scout-400"></i>
+                    <span>${t('notes')}</span>
+                </div>
+                <div class="bg-dark-950/80 border border-dark-800 rounded-xl p-4 max-h-[55vh] overflow-y-auto custom-scrollbar">
+                    <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap break-words">${safeNote}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-dark-800 text-xs text-slate-500">
+                <div class="flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                    <span>${w.source || t('unknown')} • ${formatDateSafe(w.dateAdded)}</span>
+                </div>
+                <button onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-slate-200 font-bold text-xs transition-colors">
+                    ${t('close')}
+                </button>
+            </div>
+        </div>
+    `;
+    this.showModal(html);
 };
 
