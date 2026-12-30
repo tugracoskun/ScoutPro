@@ -92,7 +92,7 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
 
                         <button id="tab-btn-overview" onclick="app.setCompareTab('overview')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
                             <i data-lucide="activity" class="w-4 h-4 text-blue-400"></i>
-                            <span>${isEn ? 'General Radar & Detailed Stats' : 'Genel Radar & Detaylı Tablo'}</span>
+                            <span>${isEn ? 'General Radar' : 'Genel Radar'}</span>
                         </button>
 
                         <button id="tab-btn-all" onclick="app.setCompareTab('all')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
@@ -101,17 +101,10 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-3 px-3 py-1 text-xs font-semibold text-slate-400">
-                        <span class="flex items-center gap-1.5">
-                            <span class="w-3 h-3 rounded-full bg-blue-500 inline-block shadow-[0_0_8px_rgba(59,130,246,0.6)]"></span>
-                            <span id="legend-p1-name" class="text-white truncate max-w-[120px] font-bold">1. Oyuncu</span>
-                        </span>
-                        <span class="text-slate-600 font-bold">VS</span>
-                        <span class="flex items-center gap-1.5">
-                            <span class="w-3 h-3 rounded-full bg-purple-500 inline-block shadow-[0_0_8px_rgba(168,85,247,0.6)]"></span>
-                            <span id="legend-p2-name" class="text-white truncate max-w-[120px] font-bold">2. Oyuncu</span>
-                        </span>
-                    </div>
+                    <button id="tab-btn-attributes" onclick="app.setCompareTab('attributes')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
+                        <span>${isEn ? 'Detailed Attributes Comparison' : 'Detaylı Nitelik Karşılaştırması'}</span>
+                    </button>
                 </div>
 
                 <!-- 1. KATEGORİ RADARLARI BÖLÜMÜ (+4 Radar: Teknik, Taktik, Fiziksel, Psiko-Sosyal) -->
@@ -208,7 +201,7 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
                 <!-- 2. GENEL BAKIŞ & DETAYLI İSTATİSTİKLER BÖLÜMÜ -->
                 <div id="compare-overview-section" class="hidden gap-6 flex-col lg:flex-row">
                     <!-- Left: Macro Radar -->
-                    <div class="flex-1 flex flex-col gap-4">
+                    <div id="compare-macro-radar-card" class="flex-1 flex flex-col gap-4">
                         <div class="bg-dark-950 border border-dark-800 rounded-2xl p-6 h-96 relative flex flex-col justify-between shadow-lg">
                             <div class="flex items-center justify-between border-b border-dark-800 pb-3">
                                 <div class="flex items-center gap-2">
@@ -224,7 +217,7 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
                     </div>
                     
                     <!-- Right: Detailed Stats -->
-                    <div class="flex-1 bg-dark-950 border border-dark-800 rounded-2xl p-5 flex flex-col h-auto shadow-lg">
+                    <div id="compare-detailed-stats-card" class="flex-1 bg-dark-950 border border-dark-800 rounded-2xl p-5 flex flex-col h-auto shadow-lg">
                         <div class="flex items-center justify-between border-b border-dark-800 pb-3 mb-3">
                             <div class="flex items-center gap-2">
                                 <i data-lucide="bar-chart-2" class="w-4 h-4 text-scout-500"></i>
@@ -246,22 +239,22 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
 
                             <!-- Filter Chips -->
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button id="filter-btn-all" onclick="app.setStatFilter('all')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-blue-500/50 bg-blue-600/25 text-blue-300">
+                                <button id="filter-btn-all" onclick="app.setStatFilter('all')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-blue-500/50 bg-blue-600/25 text-blue-300 inline-flex items-center gap-1 shadow-sm">
                                     ${isEn ? 'All' : 'Tümü'}
                                 </button>
-                                <button id="filter-btn-diff10" onclick="app.setStatFilter('diff10')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white flex items-center gap-1" title="${isEn ? 'Attributes with difference >= 10 points' : 'Farkı 10 puan ve üzeri olan belirgin özellikler'}">
-                                    <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+                                <button id="filter-btn-diff10" onclick="app.setStatFilter('diff10')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white inline-flex items-center gap-1" title="${isEn ? 'Attributes with difference >= 10 points' : 'Farkı 10 puan ve üzeri olan belirgin özellikler'}">
+                                    <i data-lucide="zap" class="w-3 h-3 text-amber-400 shrink-0"></i>
                                     <span>${isEn ? 'Diff ≥ 10' : 'Belirgin Fark (≥10)'}</span>
                                 </button>
-                                <button id="filter-btn-p1" onclick="app.setStatFilter('p1')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white flex items-center gap-1">
-                                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                <button id="filter-btn-p1" onclick="app.setStatFilter('p1')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white inline-flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
                                     <span>${isEn ? 'P1 Advantage' : '1. Oyuncu Üstün'}</span>
                                 </button>
-                                <button id="filter-btn-p2" onclick="app.setStatFilter('p2')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white flex items-center gap-1">
-                                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                                <button id="filter-btn-p2" onclick="app.setStatFilter('p2')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white inline-flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-purple-500 shrink-0"></span>
                                     <span>${isEn ? 'P2 Advantage' : '2. Oyuncu Üstün'}</span>
                                 </button>
-                                <button id="filter-btn-tie" onclick="app.setStatFilter('tie')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white">
+                                <button id="filter-btn-tie" onclick="app.setStatFilter('tie')" class="stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white inline-flex items-center gap-1">
                                     ${isEn ? 'Tied' : 'Eşit'}
                                 </button>
                             </div>
@@ -313,31 +306,38 @@ ScoutApp.prototype.setCompareTab = function(tabName) {
     const btnCategories = document.getElementById('tab-btn-categories');
     const btnOverview = document.getElementById('tab-btn-overview');
     const btnAll = document.getElementById('tab-btn-all');
+    const btnAttributes = document.getElementById('tab-btn-attributes');
 
     if (btnCategories) btnCategories.classList.toggle('active', tabName === 'categories');
     if (btnOverview) btnOverview.classList.toggle('active', tabName === 'overview');
     if (btnAll) btnAll.classList.toggle('active', tabName === 'all');
+    if (btnAttributes) btnAttributes.classList.toggle('active', tabName === 'attributes');
 
     const catSection = document.getElementById('compare-category-radars-section');
     const overviewSection = document.getElementById('compare-overview-section');
+    const macroCard = document.getElementById('compare-macro-radar-card');
+    const detailedCard = document.getElementById('compare-detailed-stats-card');
 
     if (!catSection || !overviewSection) return;
 
-    if (tabName === 'categories') {
-        catSection.classList.remove('hidden');
-        catSection.classList.add('grid');
-        overviewSection.classList.add('hidden');
-        overviewSection.classList.remove('flex');
-    } else if (tabName === 'overview') {
-        catSection.classList.add('hidden');
-        catSection.classList.remove('grid');
-        overviewSection.classList.remove('hidden');
-        overviewSection.classList.add('flex');
-    } else if (tabName === 'all') {
-        catSection.classList.remove('hidden');
-        catSection.classList.add('grid');
-        overviewSection.classList.remove('hidden');
-        overviewSection.classList.add('flex');
+    const showCategories = tabName === 'categories' || tabName === 'all';
+    const showMacro = tabName === 'overview' || tabName === 'all';
+    const showDetailed = tabName === 'attributes' || tabName === 'all';
+    const showOverviewWrapper = showMacro || showDetailed;
+
+    catSection.classList.toggle('hidden', !showCategories);
+    catSection.classList.toggle('grid', showCategories);
+
+    overviewSection.classList.toggle('hidden', !showOverviewWrapper);
+    overviewSection.classList.toggle('flex', showOverviewWrapper);
+
+    if (macroCard) {
+        macroCard.classList.toggle('hidden', !showMacro);
+        macroCard.classList.toggle('flex', showMacro);
+    }
+    if (detailedCard) {
+        detailedCard.classList.toggle('hidden', !showDetailed);
+        detailedCard.classList.toggle('flex', showDetailed);
     }
 
     // ApexCharts SVG viewBox resize garantisi
@@ -375,12 +375,6 @@ ScoutApp.prototype.renderComparison = function() {
         resultArea.classList.add('flex');
     }
 
-    // Legend oyuncu isimleri güncelle
-    const leg1 = document.getElementById('legend-p1-name');
-    const leg2 = document.getElementById('legend-p2-name');
-    if (leg1) leg1.innerText = p1.name;
-    if (leg2) leg2.innerText = p2.name;
-
     // ----------------------------------------------------
     // Oyuncu Bilgi Kartları (Genişletilmiş Künye, Puan, Bilgi Seviyesi & Profil Butonları)
     // ----------------------------------------------------
@@ -402,18 +396,6 @@ ScoutApp.prototype.renderComparison = function() {
     const comp2Badge = comp2.missing > 0 
         ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${comp2.pct >= 70 ? 'bg-scout-500/15 text-scout-400 border border-scout-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'} font-mono">%${comp2.pct} ${isEn ? 'Data' : 'Bilgi'} (${comp2.missing} ${isEn ? 'missing' : 'eksik'})</span>`
         : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono">%100 ${isEn ? 'Full Data' : 'Tam Bilgi'}</span>`;
-
-    // Legend tıklama olayları ekle
-    if (leg1) {
-        leg1.parentElement.setAttribute('onclick', `app.closeModal(); app.openPlayerModal(${p1.id})`);
-        leg1.parentElement.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-        leg1.parentElement.title = `${p1.name} ${isEn ? 'Open Profile' : 'Profilini Aç'}`;
-    }
-    if (leg2) {
-        leg2.parentElement.setAttribute('onclick', `app.closeModal(); app.openPlayerModal(${p2.id})`);
-        leg2.parentElement.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-        leg2.parentElement.title = `${p2.name} ${isEn ? 'Open Profile' : 'Profilini Aç'}`;
-    }
 
     const infoHtml = `
         <!-- 1. Oyuncu Kartı (Mavi) -->
@@ -751,10 +733,11 @@ ScoutApp.prototype.setStatFilter = function(filterName) {
     Object.keys(filterBtns).forEach(k => {
         const btn = filterBtns[k];
         if (!btn) return;
+        const baseCls = 'stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border inline-flex items-center gap-1';
         if (k === filterName) {
-            btn.className = 'stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-blue-500/50 bg-blue-600/25 text-blue-300 shadow-sm';
+            btn.className = `${baseCls} border-blue-500/50 bg-blue-600/25 text-blue-300 shadow-sm`;
         } else {
-            btn.className = 'stat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border border-dark-700 bg-dark-900 text-slate-400 hover:text-white hover:bg-dark-800';
+            btn.className = `${baseCls} border-dark-700 bg-dark-900 text-slate-400 hover:text-white hover:bg-dark-800`;
         }
     });
 
