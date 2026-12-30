@@ -376,6 +376,18 @@ ScoutApp.prototype.renderWatchlist = function (c, skipAnimation = false) {
                                 </div>
                             </div>
 
+                            <!-- NOTLAR VE DETAYLAR -->
+                            ${(() => {
+                                const hasNote = Boolean(w.notes && String(w.notes).trim().length > 0);
+                                const safeNote = String(w.notes || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                const clickHint = window.getLang && window.getLang() === 'en' ? 'Click to read full note' : 'Tamamını okumak için tıklayın';
+                                return `
+                                    <div ${hasNote ? `onclick="app.openWatchlistNoteModal(${w.id})" title="${clickHint}"` : ''} class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-xs text-slate-300 mb-3 h-20 overflow-hidden shrink-0 ${hasNote ? 'cursor-pointer hover:border-scout-500/40 hover:bg-dark-950/80 transition-colors' : ''}">
+                                        <div class="line-clamp-3 leading-normal whitespace-pre-line">${safeNote}</div>
+                                    </div>
+                                `;
+                            })()}
+
                             <!-- LİSTE ETİKETLERİ -->
                             ${playerLists.length > 0 ? `
                                 <div class="flex flex-wrap gap-1.5 mb-3">
@@ -390,18 +402,6 @@ ScoutApp.prototype.renderWatchlist = function (c, skipAnimation = false) {
         }).join('')}
                                 </div>
                             ` : ''}
-
-                            <!-- NOTLAR VE DETAYLAR -->
-                            ${(() => {
-                                const hasNote = Boolean(w.notes && String(w.notes).trim().length > 0);
-                                const safeNote = String(w.notes || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                                const clickHint = window.getLang && window.getLang() === 'en' ? 'Click to read full note' : 'Tamamını okumak için tıklayın';
-                                return `
-                                    <div ${hasNote ? `onclick="app.openWatchlistNoteModal(${w.id})" title="${clickHint}"` : ''} class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-xs text-slate-300 mb-4 h-20 overflow-hidden shrink-0 ${hasNote ? 'cursor-pointer hover:border-scout-500/40 hover:bg-dark-950/80 transition-colors' : ''}">
-                                        <div class="line-clamp-3 leading-normal whitespace-pre-line">${safeNote}</div>
-                                    </div>
-                                `;
-                            })()}
                             <div class="flex items-center justify-between text-xs text-slate-500 mt-auto pt-2 border-t border-dark-800/50">
                                 <div class="flex items-center gap-1"><i data-lucide="info" class="w-3 h-3"></i> ${w.source || t('unknown')}</div>
                                 <div>${formatDateSafe(w.dateAdded)}</div>
