@@ -397,8 +397,8 @@ ScoutApp.prototype.renderWatchlist = function (c, skipAnimation = false) {
                                 const safeNote = String(w.notes || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                                 const clickHint = window.getLang && window.getLang() === 'en' ? 'Click to read full note' : 'Tamamını okumak için tıklayın';
                                 return `
-                                    <div ${hasNote ? `onclick="app.openWatchlistNoteModal(${w.id})" title="${clickHint}"` : ''} class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-xs text-slate-300 mb-4 flex-1 ${hasNote ? 'cursor-pointer hover:border-scout-500/40 hover:bg-dark-950/80 transition-colors' : ''}">
-                                        <div class="line-clamp-3 leading-relaxed whitespace-pre-line">${safeNote}</div>
+                                    <div ${hasNote ? `onclick="app.openWatchlistNoteModal(${w.id})" title="${clickHint}"` : ''} class="bg-dark-950/50 p-3 rounded-xl border border-dark-800/50 text-xs text-slate-300 mb-4 h-20 overflow-hidden shrink-0 ${hasNote ? 'cursor-pointer hover:border-scout-500/40 hover:bg-dark-950/80 transition-colors' : ''}">
+                                        <div class="line-clamp-3 leading-normal whitespace-pre-line">${safeNote}</div>
                                     </div>
                                 `;
                             })()}
