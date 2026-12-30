@@ -95,15 +95,15 @@ ScoutApp.prototype.openCompareModal = function(prefillId1 = null, prefillId2 = n
                             <span>${isEn ? 'General Radar' : 'Genel Radar'}</span>
                         </button>
 
-                        <button id="tab-btn-all" onclick="app.setCompareTab('all')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
-                            <i data-lucide="layers" class="w-4 h-4 text-purple-400"></i>
-                            <span>${isEn ? 'All Analyses (Expanded)' : 'Tüm Analizler (Geniş Görünüm)'}</span>
+                        <button id="tab-btn-attributes" onclick="app.setCompareTab('attributes')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span>${isEn ? 'Detailed Attributes Comparison' : 'Detaylı Nitelik Karşılaştırması'}</span>
                         </button>
                     </div>
 
-                    <button id="tab-btn-attributes" onclick="app.setCompareTab('attributes')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
-                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
-                        <span>${isEn ? 'Detailed Attributes Comparison' : 'Detaylı Nitelik Karşılaştırması'}</span>
+                    <button id="tab-btn-all" onclick="app.setCompareTab('all')" class="compare-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all border border-dark-700 bg-dark-950 text-slate-400 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4 text-purple-400"></i>
+                        <span>${isEn ? 'All Analyses (Expanded)' : 'Tüm Analizler (Geniş Görünüm)'}</span>
                     </button>
                 </div>
 
