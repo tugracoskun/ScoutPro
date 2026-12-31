@@ -90,11 +90,11 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
     // 3. Kategori Filtresi
     if (this.state.playerFilter.category && this.state.playerFilter.category !== 'All') {
         filtered = filtered.filter(p => {
-            const pos = p.position;
-            if (this.state.playerFilter.category === 'Kaleci') return pos === 'Kaleci';
-            if (this.state.playerFilter.category === 'Defans') return ['Stoper', 'Sağ Bek', 'Sol Bek'].includes(pos);
-            if (this.state.playerFilter.category === 'OrtaSaha') return ['Defansif Orta Saha', 'Orta Saha', 'Ofansif Orta Saha', 'Sağ Kanat', 'Sol Kanat'].includes(pos);
-            if (this.state.playerFilter.category === 'Forvet') return pos === 'Santrafor';
+            const positions = [p.position, ...this.getPlayerSecondaryPositions(p)];
+            if (this.state.playerFilter.category === 'Kaleci') return positions.includes('Kaleci');
+            if (this.state.playerFilter.category === 'Defans') return positions.some(pos => ['Stoper', 'Sağ Bek', 'Sol Bek'].includes(pos));
+            if (this.state.playerFilter.category === 'OrtaSaha') return positions.some(pos => ['Defansif Orta Saha', 'Orta Saha', 'Ofansif Orta Saha', 'Sağ Kanat', 'Sol Kanat'].includes(pos));
+            if (this.state.playerFilter.category === 'Forvet') return positions.includes('Santrafor');
             return true;
         });
     }
@@ -154,7 +154,7 @@ ScoutApp.prototype.renderPlayers = function(c, skipAnimation = false) {
 
     // 8. Detaylı Mevki Filtresi
     if (this.state.playerFilter.detailedPosition && this.state.playerFilter.detailedPosition !== 'all') {
-        filtered = filtered.filter(p => p.position === this.state.playerFilter.detailedPosition);
+        filtered = filtered.filter(p => this.playerHasPosition(p, this.state.playerFilter.detailedPosition));
     }
 
     // 9. Kullandığı Ayak Filtresi
@@ -704,8 +704,8 @@ ScoutApp.prototype.getPlayerCardHTML = function(p, cachedCompleteness = null, te
                     <img src="${this.getImageUrl(p.image)}" class="w-14 h-14 rounded-xl object-cover bg-dark-950 border border-dark-700" onerror="this.onerror=null;this.src=window.DEFAULT_AVATAR_DATA_URL">
                     <div class="flex-1 min-w-0 pr-8">
                         <h4 class="font-bold text-white text-lg leading-tight truncate">${p.name}</h4>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-xs text-scout-400 font-medium">${window.tPos ? window.tPos(p.position) : p.position}</span>
+                        <div class="flex items-center gap-x-2 gap-y-1 mt-1 flex-wrap">
+                            ${this.getPlayerPositionTagsHTML(p, false)}
                             ${completeness.missing > 0 ? `
                                 <span class="px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-bold" title="${completeness.missing} metrik eksik">%${completeness.pct} Bilgi</span>
                             ` : `
@@ -733,6 +733,19 @@ ScoutApp.prototype.getPlayerCardHTML = function(p, cachedCompleteness = null, te
             </div>
         </div>
     `;
+};
+
+ScoutApp.prototype.getPlayerPositionTagsHTML = function(player, includeSecondary = true) {
+    const isEn = window.getLang && window.getLang() === 'en';
+    const primaryTitle = isEn ? 'Primary position' : 'Ana mevki';
+    const secondaryTitle = isEn ? 'Secondary position' : 'Yan mevki';
+    const primary = player.position
+        ? `<span class="text-xs text-scout-400 font-medium" title="${primaryTitle}">${window.tPos ? window.tPos(player.position) : player.position}</span>`
+        : '';
+    const secondary = includeSecondary ? this.getPlayerSecondaryPositions(player).map(position =>
+        `<span class="text-xs text-orange-400 font-medium" title="${secondaryTitle}">${window.tPos ? window.tPos(position) : position}</span>`
+    ).join('') : '';
+    return `${primary}${secondary ? `<span class="flex flex-wrap gap-x-2 gap-y-1">${secondary}</span>` : ''}`;
 };
 
 // --- OYUNCU LİSTELERİ YÖNETİMİ & MODALLARI ---
@@ -1057,7 +1070,8 @@ ScoutApp.prototype.openAssignPlayerToListsModal = function(playerId) {
                     <div class="font-bold text-white text-sm truncate">${p.name}</div>
                     <div class="text-xs text-slate-400 truncate flex items-center gap-1 mt-0.5">
                         <span>${this.getTeamName(p.teamId)}</span>
-                        ${p.position ? `<span class="text-slate-600">•</span><span class="text-scout-400 font-medium">${tPos(p.position)}</span>` : ''}
+                        ${p.position ? '<span class="text-slate-600">•</span>' : ''}
+                        ${this.getPlayerPositionTagsHTML(p)}
                     </div>
                 </div>
             </div>

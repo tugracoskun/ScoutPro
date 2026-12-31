@@ -212,6 +212,7 @@
                 'Oyuncu Adı': player.name || '',
                 'Kulüp': teamName || '-',
                 'Mevki': player.position || '',
+                'Yan Mevkiler': appInstance && typeof appInstance.getPlayerSecondaryPositions === 'function' ? appInstance.getPlayerSecondaryPositions(player).join(', ') : '',
                 'Yetenek Kategorisi': catLabel,
                 'Özellik Adı': name,
                 'Puan (1-100)': val,
@@ -300,11 +301,11 @@
                 }
                 if (f.category && f.category !== 'All') {
                     playersToExport = playersToExport.filter(p => {
-                        const pos = p.position;
-                        if (f.category === 'Kaleci') return pos === 'Kaleci';
-                        if (f.category === 'Defans') return ['Stoper', 'Sağ Bek', 'Sol Bek'].includes(pos);
-                        if (f.category === 'OrtaSaha') return ['Defansif Orta Saha', 'Orta Saha', 'Ofansif Orta Saha', 'Sağ Kanat', 'Sol Kanat'].includes(pos);
-                        if (f.category === 'Forvet') return pos === 'Santrafor';
+                        const positions = [p.position, ...(this.getPlayerSecondaryPositions ? this.getPlayerSecondaryPositions(p) : [])];
+                        if (f.category === 'Kaleci') return positions.includes('Kaleci');
+                        if (f.category === 'Defans') return positions.some(pos => ['Stoper', 'Sağ Bek', 'Sol Bek'].includes(pos));
+                        if (f.category === 'OrtaSaha') return positions.some(pos => ['Defansif Orta Saha', 'Orta Saha', 'Ofansif Orta Saha', 'Sağ Kanat', 'Sol Kanat'].includes(pos));
+                        if (f.category === 'Forvet') return positions.includes('Santrafor');
                         return true;
                     });
                 }
@@ -354,7 +355,7 @@
                 }
                 // Detaylı Mevki
                 if (f.detailedPosition && f.detailedPosition !== 'all') {
-                    playersToExport = playersToExport.filter(p => p.position === f.detailedPosition);
+                    playersToExport = playersToExport.filter(p => this.playerHasPosition ? this.playerHasPosition(p, f.detailedPosition) : p.position === f.detailedPosition);
                 }
                 // Ayak
                 if (f.foot && f.foot !== 'all') {
@@ -390,6 +391,7 @@
                     'Kulüp': teamName || '-',
                     'Milli Takım': nationalTeamName || '-',
                     'Mevki': p.position || '',
+                    'Yan Mevkiler': typeof this.getPlayerSecondaryPositions === 'function' ? this.getPlayerSecondaryPositions(p).join(', ') : '',
                     'Rol': p.role || '-',
                     'Yaş': age,
                     'Boy (cm)': p.height || '-',

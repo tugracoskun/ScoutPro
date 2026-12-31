@@ -128,7 +128,7 @@ class ScoutApp {
     }
 
     resetReport() {
-        return { name: '', teamId: '', position: '', role: '', age: '', height: '', foot: 'Sağ', marketValue: '', image: '', source: '', matchId: '', tmUrl: '', sofaUrl: '', potential: 'Düşük', stats: {} };
+        return { name: '', teamId: '', position: '', secondaryPositions: [], role: '', age: '', height: '', foot: 'Sağ', marketValue: '', image: '', source: '', matchId: '', tmUrl: '', sofaUrl: '', potential: 'Düşük', stats: {} };
     }
 
     refreshIcons(root = null) {

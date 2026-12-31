@@ -3,6 +3,8 @@
 ScoutApp.prototype.openEditPlayerModal = function(id) {
     const p = this.state.data.players.find(x => x.id === id);
     if (!p) return;
+    this.state.editSecondaryPlayerId = id;
+    this.state.editSecondaryPositions = this.getPlayerSecondaryPositions(p);
 
     const teams = this.state.data.teams.filter(t => t.type !== 'national').map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
     const nationalTeams = this.state.data.teams.filter(t => t.type === 'national').map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
@@ -26,7 +28,7 @@ ScoutApp.prototype.openEditPlayerModal = function(id) {
                 <div class="grid grid-cols-4 gap-4">
                     <!-- POZİSYON VE ROL -->
                     <div class="col-span-1">
-                        ${this.createSelect('edit-p-pos', t('position'), POSITIONS.map(x=>({val:x, txt:tPos(x)})), p.position, 'app.handleEditPositionChange(this.value)')}
+                        ${this.createSelect('edit-p-pos', t('position'), POSITIONS.map(x=>({val:x, txt:tPos(x)})), p.position, `app.handleEditPositionChange(this.value, ${id})`)}
                     </div>
                     <div class="col-span-1">
                         ${this.createSelect('edit-p-role', t('role'), p.position && PLAYER_ROLES[p.position] ? [{val:'', txt:t('role')}].concat(PLAYER_ROLES[p.position].map(r=>({val:r, txt:t(r)}))) : [{val:'', txt:t('role')}], p.role || '')}
@@ -40,6 +42,7 @@ ScoutApp.prototype.openEditPlayerModal = function(id) {
                     ${this.createInput('edit-p-height', t('height') + ' (cm)', '180', 'number', p.height)}
                     ${this.createSelect('edit-p-foot', t('foot'), [{val:'Sağ', txt:t('foot_right')||'Sağ'}, {val:'Sol', txt:t('foot_left')||'Sol'}, {val:'Her İkisi', txt:t('foot_both')||'Her İkisi'}, {val:'Bilinmiyor', txt:t('unknown')}], p.foot)}
                 </div>
+                <div id="edit-secondary-positions-${id}">${this.getSecondaryPositionOptionsHTML(p.position, this.state.editSecondaryPositions, id)}</div>
                 
                 <div class="grid grid-cols-2 gap-4">
                     ${this.createCustomSearchSelect('edit-p-nationality', t('nationality'), t('nat_search_ph'), [...this.state.data.countries].sort((a,b) => b.isFavorite - a.isFavorite || this.getCountryName(a).localeCompare(this.getCountryName(b))).map(c => ({val: c.id, txt: this.getCountryName(c), icon: c.flag})), p.nationality ? this.getCountryName(this.state.data.countries.find(c => c.name === p.nationality || c.nameEn === p.nationality || c.id == p.nationality) || {name: p.nationality}) : '')}
@@ -98,7 +101,7 @@ ScoutApp.prototype.handleEditBirthDateChange = function(val) {
     }
 };
 
-ScoutApp.prototype.handleEditPositionChange = function(val) {
+ScoutApp.prototype.handleEditPositionChange = function(val, playerId) {
     const roleSelect = document.getElementById('edit-p-role');
     if (roleSelect) {
         let html = `<option value="">${t('role')}</option>`;
@@ -108,6 +111,10 @@ ScoutApp.prototype.handleEditPositionChange = function(val) {
             });
         }
         roleSelect.innerHTML = html;
+    }
+    if (playerId !== undefined && this.state.editSecondaryPlayerId === playerId) {
+        this.state.editSecondaryPositions = this.state.editSecondaryPositions.filter(position => position !== val);
+        this.renderSecondaryPositionOptions(`edit-secondary-positions-${playerId}`, val, this.state.editSecondaryPositions, playerId);
     }
 };
 
@@ -127,6 +134,10 @@ ScoutApp.prototype.updatePlayer = function(id) {
     p.teamId = teamId ? parseInt(teamId) : null;
     p.nationalTeamId = nationalTeamId ? parseInt(nationalTeamId) : null;
     p.position = document.getElementById('edit-p-pos').value;
+    p.secondaryPositions = this.getPlayerSecondaryPositions({
+        position: p.position,
+        secondaryPositions: this.state.editSecondaryPlayerId === id ? this.state.editSecondaryPositions : p.secondaryPositions
+    });
     p.role = document.getElementById('edit-p-role').value;
     p.birthDate = birthDate; // Tarihi kaydet
     

@@ -3,6 +3,30 @@
 ScoutApp.prototype.getPlayerContentHTML = function(p, currentReport, prevReport, id, selectedHistoryIndex, activeTab) {
     const socialNotes = p.socialNotes || [];
     const videos = p.videos || [];
+    const secondaryPositions = this.getPlayerSecondaryPositions(p);
+    const positionCoordinates = {
+        'Kaleci': [90, 190],
+        'Stoper': [90, 165],
+        'Sağ Bek': [143, 165],
+        'Sol Bek': [37, 165],
+        'Defansif Orta Saha': [90, 143],
+        'Orta Saha': [90, 115],
+        'Ofansif Orta Saha': [90, 84],
+        'Sağ Kanat': [143, 90],
+        'Sol Kanat': [37, 90],
+        'Santrafor': [90, 48]
+    };
+    const positionMarkers = [
+        ...(p.position ? [{ position: p.position, color: '#22c55e' }] : []),
+        ...secondaryPositions.map(position => ({ position, color: '#f97316' }))
+    ].filter(marker => positionCoordinates[marker.position]).map(marker => {
+        const [x, y] = positionCoordinates[marker.position];
+        const label = window.tPos ? window.tPos(marker.position) : marker.position;
+        return `<g><title>${label}</title><circle cx="${x}" cy="${y}" r="8" fill="${marker.color}" stroke="white" stroke-width="2"/><circle cx="${x}" cy="${y}" r="2.5" fill="white"/></g>`;
+    }).join('');
+    const isEn = window.getLang && window.getLang() === 'en';
+    const primaryPositionLabel = isEn ? 'Primary position' : 'Ana mevki';
+    const secondaryPositionLabel = isEn ? 'Secondary positions' : 'Yan mevkiler';
     
     // Tab Buton Stilleri
     const tabBtnBase = "pb-2 text-sm font-bold transition-all border-b-2 cursor-pointer px-1";
@@ -205,13 +229,57 @@ ScoutApp.prototype.getPlayerContentHTML = function(p, currentReport, prevReport,
 
         <!-- 3. SAĞ KOLON: RADAR ANALİZ GRAFİĞİ -->
         <div class="lg:col-span-4 flex flex-col gap-6">
-            <div class="bg-dark-900/50 backdrop-blur rounded-3xl border border-dark-800 p-6 shadow-xl flex flex-col items-center justify-center relative min-h-[420px]">
-                <h3 class="absolute top-6 left-6 text-sm font-bold text-slate-400 flex items-center gap-2 uppercase tracking-wider">
+            <div class="bg-dark-900/50 backdrop-blur rounded-3xl border border-dark-800 p-6 shadow-xl flex flex-col items-center">
+                <h3 class="self-start text-sm font-bold text-slate-400 flex items-center gap-2 uppercase tracking-wider">
                     <i data-lucide="radar" class="w-4 h-4 text-scout-500"></i> ${t('analysis_graph')}
                 </h3>
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-scout-900/10 to-transparent pointer-events-none"></div>
-                <!-- Grafik Konteynerı -->
-                <div id="modal-radar" class="w-full h-[360px] mt-6"></div>
+                <div id="modal-radar" class="w-full h-[360px] mt-3"></div>
+            </div>
+
+            <div class="bg-dark-900/50 backdrop-blur rounded-3xl border border-dark-800 p-5 shadow-xl">
+                <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2 uppercase tracking-wider mb-4">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-scout-500"></i> ${isEn ? 'Position map' : 'Mevki Haritası'}
+                </h3>
+                <div class="grid grid-cols-[minmax(0,1.1fr)_minmax(130px,0.8fr)] gap-4 items-center">
+                    <div class="min-w-0 space-y-4">
+                        <div class="rounded-xl border border-scout-500/20 bg-scout-500/5 p-3">
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="w-2 h-2 rounded-full bg-scout-400"></span>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${primaryPositionLabel}</div>
+                            </div>
+                            <div class="text-sm font-bold text-scout-400">${p.position ? (window.tPos ? window.tPos(p.position) : p.position) : '-'}</div>
+                        </div>
+                        <div class="rounded-xl border border-dark-800 bg-dark-950/60 p-3">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${secondaryPositionLabel}</div>
+                                </div>
+                                <span class="text-[10px] font-mono text-slate-500">${secondaryPositions.length}/5</span>
+                            </div>
+                            ${secondaryPositions.length
+                                ? `<div class="flex flex-wrap gap-1.5">${secondaryPositions.map(position => `
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[11px] font-semibold text-orange-400" title="${isEn ? 'Secondary position' : 'Yan mevki'}">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${window.tPos ? window.tPos(position) : position}
+                                    </span>
+                                `).join('')}</div>`
+                                : `<div class="text-xs text-slate-500">${isEn ? 'No secondary positions' : 'Yan mevki eklenmemiş'}</div>`}
+                        </div>
+                    </div>
+                    <div class="w-full max-w-[190px] justify-self-end rounded-xl border border-dark-700 bg-dark-950 p-2">
+                        <svg viewBox="0 0 180 220" role="img" aria-label="${isEn ? 'Player positions on the pitch' : 'Oyuncunun sahadaki mevkileri'}" class="w-full rounded-lg bg-[#12372f]">
+                            <rect x="4" y="4" width="172" height="212" fill="none" stroke="#64748b" stroke-width="1.5"/>
+                            <line x1="4" y1="110" x2="176" y2="110" stroke="#64748b" stroke-width="1.2"/>
+                            <circle cx="90" cy="110" r="25" fill="none" stroke="#64748b" stroke-width="1.2"/>
+                            <circle cx="90" cy="110" r="1.8" fill="#94a3b8"/>
+                            <rect x="44" y="4" width="92" height="35" fill="none" stroke="#64748b" stroke-width="1.2"/>
+                            <rect x="64" y="4" width="52" height="15" fill="none" stroke="#64748b" stroke-width="1.2"/>
+                            <rect x="44" y="181" width="92" height="35" fill="none" stroke="#64748b" stroke-width="1.2"/>
+                            <rect x="64" y="201" width="52" height="15" fill="none" stroke="#64748b" stroke-width="1.2"/>
+                            ${positionMarkers}
+                        </svg>
+                    </div>
+                </div>
             </div>
         </div>
     `;

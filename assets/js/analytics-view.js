@@ -344,7 +344,7 @@ ScoutApp.prototype.drawAnalyticsChart = function() {
     const isYMarketValue = yAxisAttr === 'Piyasa Değeri (€)' || yAxisAttr === 'Piyasa Değeri' || (typeof yAxisAttr === 'string' && (yAxisAttr.includes('Piyasa') || yAxisAttr.includes('Market')));
 
     const players = this.state.data.players.filter(p => {
-        if (p.position !== pos || !p.stats) return false;
+        if (!this.playerHasPosition(p, pos) || !p.stats) return false;
         
         // Gözlemlenmeyen (null) metrikleri scatter plot grafiğinde 0'a çekmemek için hariç tut
         if (!isXMarketValue && (p.stats[xAxisAttr] === null || p.stats[xAxisAttr] === undefined)) return false;
@@ -512,16 +512,24 @@ ScoutApp.prototype.drawAnalyticsChart = function() {
         theme: { mode: window.getTheme() },
         markers: {
             size: 8,
-            colors: ['#3b82f6'],
+            colors: ['#22c55e'],
             strokeColors: window.getTheme() === 'light' ? '#e2e8f0' : '#1e293b',
             strokeWidth: 2,
-            hover: { size: 10 }
+            hover: { size: 10 },
+            discrete: seriesData.map((point, dataPointIndex) => ({
+                seriesIndex: 0,
+                dataPointIndex,
+                fillColor: point.player.position === pos ? '#22c55e' : '#f97316',
+                strokeColor: window.getTheme() === 'light' ? '#e2e8f0' : '#1e293b',
+                size: 8
+            }))
         },
         tooltip: {
             theme: window.getTheme(),
             custom: function({series, seriesIndex, dataPointIndex, w}) {
                 const data = w.globals.initialSeries[seriesIndex].data[dataPointIndex];
                 const player = data.player;
+                const isPrimaryPosition = player.position === pos;
                 const teamName = player.teamId && window.app ? window.app.getTeamName(player.teamId) : '';
                 const fmtX = isXMarketValue ? (window.formatMarketValue ? window.formatMarketValue(data.x) : data.x) : data.x;
                 const fmtY = isYMarketValue ? (window.formatMarketValue ? window.formatMarketValue(data.y) : data.y) : data.y;
@@ -533,6 +541,11 @@ ScoutApp.prototype.drawAnalyticsChart = function() {
                             ${player.name}
                         </div>
                         <div class="text-[10px] text-slate-400 mb-2">${teamName}</div>
+                        <div class="text-[10px] ${isPrimaryPosition ? 'text-scout-400' : 'text-orange-400'} mb-2">
+                            ${isPrimaryPosition
+                                ? `${window.getLang && window.getLang() === 'en' ? 'Primary position' : 'Ana mevki'}: ${window.tPos ? window.tPos(pos) : pos}`
+                                : `${window.getLang && window.getLang() === 'en' ? 'Secondary position' : 'Yan mevki'}: ${window.tPos ? window.tPos(pos) : pos}`}
+                        </div>
                         <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                             <span class="text-slate-500">${xAxisLabel}:</span> 
                             <span class="font-mono text-right font-bold ${isXMarketValue ? 'text-scout-400' : (window.app && window.app.getGrade ? window.app.getGrade(data.x).color : 'text-scout-400')}">
