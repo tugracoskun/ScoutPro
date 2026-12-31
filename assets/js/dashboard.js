@@ -513,8 +513,12 @@ ScoutApp.prototype.getAvailableActivityYears = function() {
     return Array.from(yearsSet).sort((a, b) => b - a);
 };
 
+ScoutApp.prototype.getDefaultActivityYear = function() {
+    return Math.max(2027, new Date().getFullYear());
+};
+
 ScoutApp.prototype.generateActivityGraphHTML = function(skipFadeIn = false) {
-    const year = this.state.annualActivityYear || new Date().getFullYear();
+    const year = this.state.annualActivityYear || this.getDefaultActivityYear();
     const availableYears = this.getAvailableActivityYears();
     const activityMap = {};
     const ensureMap = (key) => {
@@ -731,7 +735,7 @@ ScoutApp.prototype.renderStatistics = function(c) {
     const topTeam = topTeams.length > 0 ? topTeams[0].team : null;
 
     const availableYears = this.getAvailableActivityYears();
-    const selectedScoutYear = this.state.scoutActivityYear || new Date().getFullYear();
+    const selectedScoutYear = this.state.scoutActivityYear || this.getDefaultActivityYear();
 
     const activeTeamCount = sortedTeams.length;
 
@@ -1775,7 +1779,7 @@ ScoutApp.prototype.renderMonthlyActivityChart = function() {
         ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
         : ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
         
-    const selectedYear = this.state.scoutActivityYear || new Date().getFullYear();
+    const selectedYear = this.state.scoutActivityYear || this.getDefaultActivityYear();
     const scoutMonths = [];
     for (let m = 0; m < 12; m++) {
         scoutMonths.push({
