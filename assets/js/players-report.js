@@ -27,7 +27,7 @@ ScoutApp.prototype.renderNewReport = function(c) {
                         ${this.createSelect('rep-pos', t('position'), POSITIONS.map(p=>({val:p, txt:tPos(p)})), currentPos, 'app.handlePositionChange(this.value)')}
                         ${this.createSelect('rep-role', t('role'), currentPos && PLAYER_ROLES[currentPos] ? [{val:'', txt:t('role')}].concat(PLAYER_ROLES[currentPos].map(r=>({val:r, txt:t(r)}))) : [{val:'', txt:t('role')}], this.state.newReport.role || '', "app.updateRep('role', this.value)")}
                     </div>
-                    <div id="rep-secondary-positions">${this.getSecondaryPositionOptionsHTML(currentPos, secondaryPositions, "'newReport'")}</div>
+                    <div id="rep-secondary-positions">${this.getSecondaryPositionOptionsHTML(currentPos, secondaryPositions, "'newReport'", this.state.newReport.secondaryPositionMastery)}</div>
                     
                     <div class="grid grid-cols-2 gap-4">
                         <div class="flex flex-col gap-1.5 relative z-10">
@@ -151,6 +151,12 @@ ScoutApp.prototype.handlePositionChange = function(pos, resetStats = true) {
     }
     this.state.newReport.position = pos;
     this.state.newReport.secondaryPositions = this.getPlayerSecondaryPositions(this.state.newReport);
+    this.state.newReport.secondaryPositionMastery = Object.fromEntries(
+        this.state.newReport.secondaryPositions.map(position => [
+            position,
+            this.getSecondaryPositionMastery(this.state.newReport, position)
+        ])
+    );
     this.renderSecondaryPositionOptions('rep-secondary-positions', pos, this.state.newReport.secondaryPositions, "'newReport'");
 
     const mapping = POSITION_MAPPING[pos] || { group: 'Default', weightKey: null };
@@ -191,37 +197,88 @@ ScoutApp.prototype.getPlayerSecondaryPositions = function(player) {
         .slice(0, 5);
 };
 
+ScoutApp.prototype.getPositionShortLabel = function(position) {
+    if (position === 'Defansif Orta Saha') return 'Defansif OS';
+    return window.tPos ? window.tPos(position) : position;
+};
+
+ScoutApp.prototype.getSecondaryPositionMastery = function(player, position) {
+    const level = player && player.secondaryPositionMastery && player.secondaryPositionMastery[position];
+    return ['basic', 'intermediate', 'advanced'].includes(level) ? level : 'intermediate';
+};
+
+ScoutApp.prototype.getSecondaryPositionMasteryLabel = function(player, position) {
+    const labels = {
+        basic: { tr: 'Temel', en: 'Basic' },
+        intermediate: { tr: 'Orta', en: 'Intermediate' },
+        advanced: { tr: 'İleri', en: 'Advanced' }
+    };
+    const level = this.getSecondaryPositionMastery(player, position);
+    return labels[level][window.getLang && window.getLang() === 'en' ? 'en' : 'tr'];
+};
+
 ScoutApp.prototype.playerHasPosition = function(player, position) {
     return Boolean(player && position) &&
         (player.position === position || this.getPlayerSecondaryPositions(player).includes(position));
 };
 
-ScoutApp.prototype.getSecondaryPositionOptionsHTML = function(primaryPosition, selectedPositions, target) {
+ScoutApp.prototype.getSecondaryPositionOptionsHTML = function(primaryPosition, selectedPositions, target, mastery = {}) {
     const selected = this.getPlayerSecondaryPositions({ position: primaryPosition, secondaryPositions: selectedPositions });
     const isEn = window.getLang && window.getLang() === 'en';
     const label = isEn ? 'Secondary positions' : 'Yan mevkiler';
     const hint = isEn ? 'Optional, up to 5' : 'İsteğe bağlı, en fazla 5';
+    const masteryLabel = isEn ? 'Position mastery' : 'Mevkiye Hakimiyet';
+    const levels = [
+        { value: 'basic', tr: 'Temel', en: 'Basic' },
+        { value: 'intermediate', tr: 'Orta', en: 'Intermediate' },
+        { value: 'advanced', tr: 'İleri', en: 'Advanced' }
+    ];
+    const availablePositions = POSITIONS.filter(position => position !== primaryPosition && !selected.includes(position));
+    const addSelectId = `secondary-position-add-${String(target).replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
     return `
-        <div class="rounded-xl border border-dark-800 bg-dark-950/50 p-3">
-            <div class="flex items-center justify-between mb-2">
+        <div class="rounded-xl border border-dark-800 bg-dark-950/50 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-slate-300">${label}</span>
-                <span class="text-[10px] text-slate-500">${hint} · ${selected.length}/5</span>
+                <span class="text-[10px] text-slate-500 whitespace-nowrap">${hint} · ${selected.length}/5</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                ${POSITIONS.map((position, index) => {
-                    const checked = selected.includes(position);
-                    const disabled = position === primaryPosition || (!checked && selected.length >= 5);
-                    return `
-                        <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] ${disabled && !checked ? 'text-slate-600 opacity-60' : 'text-slate-300 hover:bg-dark-800/70'} ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}">
-                            <input type="checkbox" value="${position}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}
-                                onchange="app.updateSecondaryPosition(${target}, '${position}', this.checked)"
-                                class="w-3.5 h-3.5 accent-orange-500 rounded">
-                            <span>${tPos(position)}</span>
-                        </label>
-                    `;
-                }).join('')}
-            </div>
+            ${selected.length ? `
+                <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_30px] items-center gap-2 px-2.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    <span>${isEn ? 'Position' : 'Mevki'}</span>
+                    <span>${masteryLabel}</span>
+                    <span></span>
+                </div>
+                <div class="space-y-1.5">
+                    ${selected.map(position => {
+                        const selectedLevel = this.getSecondaryPositionMastery({ secondaryPositionMastery: mastery }, position);
+                        return `
+                            <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_30px] items-center gap-2 rounded-lg border border-dark-800/80 bg-dark-900/70 px-2.5 py-1.5">
+                                <span class="min-w-0 truncate text-xs font-medium text-slate-200" title="${tPos(position)}">${this.getPositionShortLabel(position)}</span>
+                                <select aria-label="${masteryLabel}: ${this.getPositionShortLabel(position)}"
+                                    onchange="app.updateSecondaryPositionMastery(${target}, '${position}', this.value)"
+                                    class="w-full rounded-lg border border-dark-700 bg-dark-950 px-1.5 py-1.5 text-[11px] text-slate-300 outline-none focus:border-scout-500">
+                                    ${levels.map(level => `<option value="${level.value}" ${selectedLevel === level.value ? 'selected' : ''}>${isEn ? level.en : level.tr}</option>`).join('')}
+                                </select>
+                                <button type="button" aria-label="${isEn ? 'Remove position' : 'Mevkiyi kaldır'}"
+                                    onclick="app.updateSecondaryPosition(${target}, '${position}', false)"
+                                    class="h-7 w-7 rounded-lg text-slate-500 hover:bg-red-500/10 hover:text-red-400 transition-colors">×</button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            ` : `<div class="rounded-lg border border-dashed border-dark-800 px-3 py-2 text-[11px] text-slate-500">${isEn ? 'No secondary positions selected' : 'Henüz yan mevki eklenmedi'}</div>`}
+            ${selected.length < 5 && availablePositions.length ? `
+                <div class="flex items-center gap-2 pt-0.5">
+                    <select id="${addSelectId}" class="min-w-0 flex-1 rounded-lg border border-dark-700 bg-dark-950 px-2.5 py-2 text-xs text-slate-300 outline-none focus:border-scout-500">
+                        <option value="">${isEn ? 'Select position to add' : 'Yan mevki seçin'}</option>
+                        ${availablePositions.map(position => `<option value="${position}">${this.getPositionShortLabel(position)}</option>`).join('')}
+                    </select>
+                    <button type="button" onclick="app.addSecondaryPosition(${target}, document.getElementById('${addSelectId}').value)"
+                        class="shrink-0 rounded-lg border border-scout-500/30 bg-scout-500/10 px-3 py-2 text-xs font-bold text-scout-400 hover:bg-scout-500/20 transition-colors">
+                        + ${isEn ? 'Add' : 'Ekle'}
+                    </button>
+                </div>
+            ` : ''}
         </div>
     `;
 };
@@ -229,8 +286,15 @@ ScoutApp.prototype.getSecondaryPositionOptionsHTML = function(primaryPosition, s
 ScoutApp.prototype.renderSecondaryPositionOptions = function(containerId, primaryPosition, selectedPositions, target) {
     const container = document.getElementById(containerId);
     if (container) {
-        container.innerHTML = this.getSecondaryPositionOptionsHTML(primaryPosition, selectedPositions, target);
+        const mastery = target === "'newReport'"
+            ? this.state.newReport.secondaryPositionMastery
+            : this.state.editSecondaryPositionMastery;
+        container.innerHTML = this.getSecondaryPositionOptionsHTML(primaryPosition, selectedPositions, target, mastery);
     }
+};
+
+ScoutApp.prototype.addSecondaryPosition = function(target, position) {
+    if (position) this.updateSecondaryPosition(target, position, true);
 };
 
 ScoutApp.prototype.updateSecondaryPosition = function(target, position, checked) {
@@ -250,21 +314,48 @@ ScoutApp.prototype.updateSecondaryPosition = function(target, position, checked)
     const selected = isNewReport
         ? this.getPlayerSecondaryPositions(player)
         : (this.state.editSecondaryPlayerId === target ? this.state.editSecondaryPositions : this.getPlayerSecondaryPositions(player));
+    const mastery = isNewReport
+        ? (player.secondaryPositionMastery || {})
+        : (this.state.editSecondaryPositionMastery || {});
     let updated = selected;
+    let updatedMastery = { ...mastery };
     if (checked && !selected.includes(position) && selected.length < 5) {
         updated = [...selected, position];
+        updatedMastery[position] = 'intermediate';
     } else if (!checked) {
         updated = selected.filter(item => item !== position);
+        delete updatedMastery[position];
     }
 
     if (isNewReport) {
         player.secondaryPositions = updated;
+        player.secondaryPositionMastery = updatedMastery;
         this.renderSecondaryPositionOptions('rep-secondary-positions', primaryPosition, updated, "'newReport'");
     } else {
         this.state.editSecondaryPlayerId = target;
         this.state.editSecondaryPositions = updated;
+        this.state.editSecondaryPositionMastery = updatedMastery;
         this.renderSecondaryPositionOptions(`edit-secondary-positions-${target}`, primaryPosition, updated, target);
     }
+};
+
+ScoutApp.prototype.updateSecondaryPositionMastery = function(target, position, level) {
+    if (!['basic', 'intermediate', 'advanced'].includes(level)) return;
+    if (target === 'newReport') {
+        if (!this.state.newReport.secondaryPositions.includes(position)) return;
+        this.state.newReport.secondaryPositionMastery = {
+            ...(this.state.newReport.secondaryPositionMastery || {}),
+            [position]: level
+        };
+        return;
+    }
+
+    if (this.state.editSecondaryPlayerId !== target) return;
+    if (!this.state.editSecondaryPositions.includes(position)) return;
+    this.state.editSecondaryPositionMastery = {
+        ...(this.state.editSecondaryPositionMastery || {}),
+        [position]: level
+    };
 };
 
 ScoutApp.prototype.renderAttributeInputs = function(set, weightKey) {

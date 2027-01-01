@@ -530,6 +530,9 @@ ScoutApp.prototype.drawAnalyticsChart = function() {
                 const data = w.globals.initialSeries[seriesIndex].data[dataPointIndex];
                 const player = data.player;
                 const isPrimaryPosition = player.position === pos;
+                const masteryLabel = !isPrimaryPosition && window.app && window.app.getSecondaryPositionMasteryLabel
+                    ? window.app.getSecondaryPositionMasteryLabel(player, pos)
+                    : '';
                 const teamName = player.teamId && window.app ? window.app.getTeamName(player.teamId) : '';
                 const fmtX = isXMarketValue ? (window.formatMarketValue ? window.formatMarketValue(data.x) : data.x) : data.x;
                 const fmtY = isYMarketValue ? (window.formatMarketValue ? window.formatMarketValue(data.y) : data.y) : data.y;
@@ -546,6 +549,7 @@ ScoutApp.prototype.drawAnalyticsChart = function() {
                                 ? `${window.getLang && window.getLang() === 'en' ? 'Primary position' : 'Ana mevki'}: ${window.tPos ? window.tPos(pos) : pos}`
                                 : `${window.getLang && window.getLang() === 'en' ? 'Secondary position' : 'Yan mevki'}: ${window.tPos ? window.tPos(pos) : pos}`}
                         </div>
+                        ${!isPrimaryPosition ? `<div class="text-[10px] text-orange-300 mb-2">${window.getLang && window.getLang() === 'en' ? 'Position mastery' : 'Mevkiye Hakimiyet'}: ${masteryLabel}</div>` : ''}
                         <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                             <span class="text-slate-500">${xAxisLabel}:</span> 
                             <span class="font-mono text-right font-bold ${isXMarketValue ? 'text-scout-400' : (window.app && window.app.getGrade ? window.app.getGrade(data.x).color : 'text-scout-400')}">

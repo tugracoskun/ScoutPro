@@ -212,7 +212,9 @@
                 'Oyuncu Adı': player.name || '',
                 'Kulüp': teamName || '-',
                 'Mevki': player.position || '',
-                'Yan Mevkiler': appInstance && typeof appInstance.getPlayerSecondaryPositions === 'function' ? appInstance.getPlayerSecondaryPositions(player).join(', ') : '',
+                'Yan Mevkiler': appInstance && typeof appInstance.getPlayerSecondaryPositions === 'function'
+                    ? appInstance.getPlayerSecondaryPositions(player).map(position => `${appInstance.getPositionShortLabel(position)} (${appInstance.getSecondaryPositionMasteryLabel(player, position)})`).join(', ')
+                    : '',
                 'Yetenek Kategorisi': catLabel,
                 'Özellik Adı': name,
                 'Puan (1-100)': val,
@@ -391,7 +393,9 @@
                     'Kulüp': teamName || '-',
                     'Milli Takım': nationalTeamName || '-',
                     'Mevki': p.position || '',
-                    'Yan Mevkiler': typeof this.getPlayerSecondaryPositions === 'function' ? this.getPlayerSecondaryPositions(p).join(', ') : '',
+                    'Yan Mevkiler': typeof this.getPlayerSecondaryPositions === 'function'
+                        ? this.getPlayerSecondaryPositions(p).map(position => `${this.getPositionShortLabel(position)} (${this.getSecondaryPositionMasteryLabel(p, position)})`).join(', ')
+                        : '',
                     'Rol': p.role || '-',
                     'Yaş': age,
                     'Boy (cm)': p.height || '-',

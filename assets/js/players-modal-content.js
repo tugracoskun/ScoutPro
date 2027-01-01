@@ -259,8 +259,9 @@ ScoutApp.prototype.getPlayerContentHTML = function(p, currentReport, prevReport,
                             </div>
                             ${secondaryPositions.length
                                 ? `<div class="flex flex-wrap gap-1.5">${secondaryPositions.map(position => `
-                                    <span class="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[11px] font-semibold text-orange-400" title="${isEn ? 'Secondary position' : 'Yan mevki'}">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${window.tPos ? window.tPos(position) : position}
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[11px] font-semibold text-orange-400" title="${isEn ? 'Secondary position · Position mastery' : 'Yan mevki · Mevkiye Hakimiyet'}">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${this.getPositionShortLabel(position)}
+                                        <span class="rounded bg-orange-500/15 px-1 text-[9px] text-orange-300">${this.getSecondaryPositionMasteryLabel(p, position)}</span>
                                     </span>
                                 `).join('')}</div>`
                                 : `<div class="text-xs text-slate-500">${isEn ? 'No secondary positions' : 'Yan mevki eklenmemiş'}</div>`}

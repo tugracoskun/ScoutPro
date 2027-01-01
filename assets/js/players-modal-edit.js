@@ -5,6 +5,7 @@ ScoutApp.prototype.openEditPlayerModal = function(id) {
     if (!p) return;
     this.state.editSecondaryPlayerId = id;
     this.state.editSecondaryPositions = this.getPlayerSecondaryPositions(p);
+    this.state.editSecondaryPositionMastery = { ...(p.secondaryPositionMastery || {}) };
 
     const teams = this.state.data.teams.filter(t => t.type !== 'national').map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
     const nationalTeams = this.state.data.teams.filter(t => t.type === 'national').map(t=>({val:t.id, txt:this.getTeamName(t.id), icon: t.logo}));
@@ -42,7 +43,7 @@ ScoutApp.prototype.openEditPlayerModal = function(id) {
                     ${this.createInput('edit-p-height', t('height') + ' (cm)', '180', 'number', p.height)}
                     ${this.createSelect('edit-p-foot', t('foot'), [{val:'Sağ', txt:t('foot_right')||'Sağ'}, {val:'Sol', txt:t('foot_left')||'Sol'}, {val:'Her İkisi', txt:t('foot_both')||'Her İkisi'}, {val:'Bilinmiyor', txt:t('unknown')}], p.foot)}
                 </div>
-                <div id="edit-secondary-positions-${id}">${this.getSecondaryPositionOptionsHTML(p.position, this.state.editSecondaryPositions, id)}</div>
+                <div id="edit-secondary-positions-${id}">${this.getSecondaryPositionOptionsHTML(p.position, this.state.editSecondaryPositions, id, this.state.editSecondaryPositionMastery)}</div>
                 
                 <div class="grid grid-cols-2 gap-4">
                     ${this.createCustomSearchSelect('edit-p-nationality', t('nationality'), t('nat_search_ph'), [...this.state.data.countries].sort((a,b) => b.isFavorite - a.isFavorite || this.getCountryName(a).localeCompare(this.getCountryName(b))).map(c => ({val: c.id, txt: this.getCountryName(c), icon: c.flag})), p.nationality ? this.getCountryName(this.state.data.countries.find(c => c.name === p.nationality || c.nameEn === p.nationality || c.id == p.nationality) || {name: p.nationality}) : '')}
@@ -114,6 +115,7 @@ ScoutApp.prototype.handleEditPositionChange = function(val, playerId) {
     }
     if (playerId !== undefined && this.state.editSecondaryPlayerId === playerId) {
         this.state.editSecondaryPositions = this.state.editSecondaryPositions.filter(position => position !== val);
+        delete this.state.editSecondaryPositionMastery[val];
         this.renderSecondaryPositionOptions(`edit-secondary-positions-${playerId}`, val, this.state.editSecondaryPositions, playerId);
     }
 };
@@ -138,6 +140,13 @@ ScoutApp.prototype.updatePlayer = function(id) {
         position: p.position,
         secondaryPositions: this.state.editSecondaryPlayerId === id ? this.state.editSecondaryPositions : p.secondaryPositions
     });
+    p.secondaryPositionMastery = Object.fromEntries(p.secondaryPositions.map(position => [
+        position,
+        this.getSecondaryPositionMastery(
+            { secondaryPositionMastery: this.state.editSecondaryPlayerId === id ? this.state.editSecondaryPositionMastery : p.secondaryPositionMastery },
+            position
+        )
+    ]));
     p.role = document.getElementById('edit-p-role').value;
     p.birthDate = birthDate; // Tarihi kaydet
     
